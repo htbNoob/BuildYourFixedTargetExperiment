@@ -10,6 +10,7 @@ You are the lead scientist. Buy detectors and magnets, place them freely around 
 
 - Photon, proton, π⁻, K⁻, silver, gold and lead beams, and radioactive boron-8 and carbon-15
 - Flat walls, barrels, sector detectors and balls of crystals
+- Flight paths behind your own magnets, and detector arms for neutrons, fragments and protons
 - Raw data plots for every detector, with noisy channels, shifted times, drifting gains and tripped chambers to find and correct
 - A referee who looks at the fit and not only at the number
 - Papers with a figure for every quantity, and world averages with scale factors like those of the Particle Data Group

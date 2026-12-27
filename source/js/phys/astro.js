@@ -45,6 +45,7 @@ export function genRib(run, rng) {
   for (let i = 0; i < n; i++) { const p = rng.u() < B.Z / B.A; if (p) nz++; add(p ? 'p' : 'n', p ? 1 : 0, p ? M.p : M.n, 1, hard ? 1.6 : 1); }
   const A = B.A - n, Z = Math.max(1, Math.min(A - 1, B.Z - nz)); if (A > 1) add('d', Z, A * U, A * (B.A - A) / B.A, 1);
   for (let i = hard ? rng.int(5) : 0; i > 0; i--) { const p = rng.u() < 0.45, q = 0.15 + 0.3 * rng.u(), c = 2 * rng.u() - 1, f = 2 * Math.PI * rng.u(), s = Math.sqrt(1 - c * c); L.push({ sp: p ? 'p' : 'n', q: p ? 1 : 0, m: p ? M.p : M.n, code: p ? 3 : 4, px: q * s * Math.cos(f), py: q * s * Math.sin(f), pz: q * c, sig: 0, prompt: true }); }
+  const np = hard && run.E > 0.3 && rng.u() < 0.55 * Math.min(1, (run.E - 0.28) / 0.6) ? 1 : 0; for (let i = 0; i < np; i++) { const c = rng.u(), sp = c < 0.36 ? 1 : c < 0.72 ? -1 : 0, q = 0.12 + 0.22 * rng.u(), ct = 2 * rng.u() - 1, st = Math.sqrt(1 - ct * ct), f = 2 * Math.PI * rng.u(), y = 0.5 * Math.atanh(k.b), m = sp ? M.pi : M.pi0, e = Math.hypot(q, m); if (sp) L.push({ sp: 'pi', q: sp, m, code: 3, px: q * st * Math.cos(f), py: q * st * Math.sin(f), pz: Math.cosh(y) * q * ct + Math.sinh(y) * e, sig: 0, prompt: true }); }
   return { L, X: null };
 }
 /* ---------- one breakup event through the real setup ---------- */

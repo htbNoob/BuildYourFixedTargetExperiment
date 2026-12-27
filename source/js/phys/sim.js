@@ -6,6 +6,7 @@ import { buildSetup, transport, fitTrack, bethe } from './transport.js';
 
 import { genIon, initIon, meanY, isIon, npart } from './ions.js';
 import { RX, isRib, genRib, sigmaReac } from './astro.js';
+import { beamHits } from './arms.js';
 export { buildSetup };
 const mPi = M.pi, mN = M.p;
 export const THR = { pipi: 2 * mPi, Kpi: M.K + mPi, ppip: mN + mPi, KK: 2 * M.K, Lpip: P.Lam.m + mPi, pK: mN + M.K, pipipi0: 3 * mPi, h3pi: M.h3 + mPi, h4pi: M.h4 + mPi };
@@ -221,7 +222,7 @@ export function simEvent(S, run, rng, id, mode, force, disp, need) {
 /* ---------- run-level numbers: rates, dead time, luminosity ---------- */
 export function prepRun(items, cover, run, opt = {}) {
   const S = buildSetup(items, cover, opt), T = TARGETS[run.target], ion = isIon(run.beam);
-  run.rs = rsOf(run.beam, run.E); const nT = Math.min(3, run.thick / T.lam * 1); // interaction lengths (hadronic)
+  beamHits(S, run.beam, run.E); run.rs = rsOf(run.beam, run.E); const nT = Math.min(3, run.thick / T.lam * 1); // interaction lengths (hadronic)
   let sInel; if (run.beam === 'g') { let a = 0, b = 0; for (let i = 0; i < 60; i++) { const E = 0.25 * run.E * Math.pow(0.93 / 0.25, (i + 0.5) / 60), rs = Math.sqrt(mN * mN + 2 * E * mN); a += sigInel('g', rs); b++; } sInel = a / b; } else sInel = sigInel(run.beam, run.rs);
   if (ion) { initIon(run); S.ion = true; sInel = run.ion.sig; } else run.ion = null; run.rib = isRib(run.beam) ? RX[run.beam] : null; if (run.rib) sInel = sigmaReac(run.beam, run.target);
   const alpha = ion || run.rib ? 0 : run.beam === 'g' ? 0.92 : 0.71, nuc = run.thick * T.rho / T.A * 6.022e23, sA = sInel * 1e-27 * Math.pow(T.A, alpha);
