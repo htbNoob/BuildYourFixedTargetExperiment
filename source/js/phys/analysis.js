@@ -12,7 +12,16 @@ export function scaleSens(ch, m) {
   switch (ch) { case 'gg': return [m, 0]; case 'pi0g': return [m - 0.135, 0]; case 'pipipi0': return [0.3 * (m - 0.41), 0.6 * (m - 0.41)]; case 'pipieta': return [0.25 * (m - 0.827), 0.6 * (m - 0.827)]; case 'pipig': return [0.5 * k, 0.5 * k]; case 'Lg': return [m - 1.1157, 0.02]; case 'Jg': return [m - 3.0969, 0.02]; case 'Lpip': case 'Lpim': return [0, 1.6 * (m - 1.2553)]; case 'LK': return [0, 1.6 * (m - 1.6094)]; case 'tof': case 'tofp': return [0, m]; case 'h3pi': case 'h4pi': return [0, 1.2 * (m - s)]; default: return [0, k]; }
 }
 // total mass systematics: energy scale, momentum scale, timing walk, calorimeter linearity, and line-shape model for broad states
-export const massSyst = (run, ch, m, w = 0) => { const [a, b] = scaleSens(ch, m); return Math.hypot(a * Math.hypot(run.sCal, 0.004), b * run.sTrk, CH[ch].single ? 0.008 * m : 0, w > 0.01 ? 0.045 * w : 0, CH[ch].ion && !CH[ch].single ? 3e-4 : 0, 2e-6); };
+export const massSyst = (run, ch, m, w = 0) => { const [a, b] = scaleSens(ch, m); return Math.hypot(a * Math.hypot(run.sCal, 0.004), b * run.sTrk, CH[ch].single ? 0.008 * m : 0, w > 0.01 ? 0.045 * w : 0.02 * w, CH[ch].ion && !CH[ch].single ? 3e-4 : 0, 2e-6); };
+/* Detector effects move a peak: an energy cut keeps the upward fluctuations, two smeared photons give a skewed mass. The simulation knows
+   by how much, so the shift is taken out, with a fifth of it as uncertainty. The true scale errors of the run are not known to it. */
+export function simShift(ds, run, id, cut) {
+  const p = ds.procs.find(q => q.kind === 'sig' && q.id === id); if (!p || !p.c.n || CH[ds.id].single) return { d: 0, e: 0 }; const c = p.c, D = [], W = []; let sw = 0, sw2 = 0; for (let i = 0; i < c.n; i++) { const w = weightOf(p, i, cut, ds); if (w) { D.push(c.m[i] - c.mt[i]); W.push(w); sw += w; sw2 += w * w; } } if (D.length < 12) return { d: 0, e: 0 };
+  let m = 0, s = 3 * (p.res || 0.01); for (let k = 0; k < 25; k++) { let a = 0, b = 0, v = 0; for (let i = 0; i < D.length; i++) if (Math.abs(D[i] - m) < 1.6 * s) { a += W[i]; b += W[i] * D[i]; v += W[i] * (D[i] - m) ** 2; } if (!a) break; m = b / a; s = Math.max(1e-6, Math.sqrt(v / a) * 1.45); }
+  const [a, b] = scaleSens(ds.id, P[id].m), d = m - a * run.dCal - b * run.dTrk; return { d, e: Math.hypot(0.2 * d, 0.7 * s / Math.sqrt(sw * sw / sw2)) };
+}
+// a sloping background under a wide peak pulls it to one side, more so the more background there is
+export const bgPull = p => p.shape === 'bw' || !(p.S + p.B > 0) ? 0 : 0.15 * p.w * p.B / (p.S + p.B);
 export const widthSyst = (w, res) => Math.hypot(0.12 * res * Math.min(1, res / Math.max(w, 1e-6)), 0.05 * w);
 export function bestCuts(ds, id) { // coarse scan of selection cuts for the best signal significance
   const X = P[id], X0 = posOf(id, ds.id), pr = ds.procs.find(p => p.kind === 'sig' && p.id === id); if (!pr || !pr.c.n) return null; const w00 = 2 * Math.hypot(pr.res || 0.01, (X.w || 0) / 2); let best = null;
@@ -41,6 +50,7 @@ export function evaluate(ds, run, id, asimov = true) {
   if (CH[ch].single) { const z = X.z || 1, c = z * z / (2 * X.m); a.pk = { ...a.pk, em: a.pk.em * c, m: z * Math.sqrt(Math.max(1e-6, a.pk.m)) }; } const ms = Math.hypot(massSyst(run, ch, X.m, X.w), CH[ch].single ? 0 : a.pk.vm || 0); out.par.mass = { v: a.pk.m, st: a.pk.em, sy: ms, e: Math.hypot(a.pk.em, ms) };
   if (a.bw) { const sy = Math.hypot(widthSyst(X.w, a.res), a.pk.vw || 0); out.par.width = { v: a.pk.w, st: a.pk.ew, sy, e: Math.hypot(a.pk.ew, sy) }; }
   const sW = Math.hypot(out.res, (X.w || 0) / 2.355);
+  if (!CH[ch].single) { const q = simShift(ds, run, id, b.cut); out.par.mass.v -= q.d; out.par.mass.sy = Math.hypot(out.par.mass.sy, q.e, bgPull(a.pk)); out.par.mass.e = Math.hypot(out.par.mass.e, q.e, bgPull(a.pk)); }
   if (X.ct && !CH[ch].single) { const L = lifeFit(ds, run, id, b.cut, a.pk.m, sW); if (L && !L.fail && isFinite(L.ect)) out.par.life = { v: L.ct, st: L.ect, sy: 0.012 * L.ct, e: Math.hypot(L.ect, 0.012 * L.ct) }; }
   if (!CH[ch].single && !['pipipi0', 'pipieta', 'pipig', 'Kpipi', 'pKpi'].includes(ch)) { const pr = project(ds, b.cut, 'cs', a.pk.m, sW, id, run, 12, 0), A = fitAngle(pr); if (!A.fail && isFinite(A.ea)) out.par.spin = { v: A.a, st: A.ea, sy: 0.05, e: Math.hypot(A.ea, 0.05), z: Math.abs(A.a) / Math.hypot(A.ea, 0.05) }; }
   { const vN = a.pk.vN || 0, rel = Math.hypot(a.pk.eN / a.pk.N, vN, run.sLumi || 0.06, 0.04); out.par.xsec = { st: a.pk.eN / a.pk.N, sy: Math.hypot(run.sLumi || 0.06, 0.04, vN), e: rel, rel: true }; if (run.ion) { out.par.yAA = out.par.xsec; delete out.par.xsec; } }

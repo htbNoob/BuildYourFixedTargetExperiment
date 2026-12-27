@@ -12,6 +12,7 @@ You are the lead scientist. Buy detectors and magnets, place them freely around 
 - Flat walls, barrels, sector detectors and balls of crystals
 - Raw data plots for every detector, with noisy channels, shifted times, drifting gains and tripped chambers to find and correct
 - A referee who looks at the fit and not only at the number
+- Papers with a figure for every quantity, and world averages with scale factors like those of the Particle Data Group
 - 38 particles and nuclei to find, hypernuclei among them, and the temperature, flow and fluctuations of hot nuclear matter
 - Five grand goals that win the game
 

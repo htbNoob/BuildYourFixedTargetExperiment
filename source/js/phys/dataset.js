@@ -201,6 +201,8 @@ export function project(ds, cut, varName, m0, sW, id, run, nBins, tmax) {
   const S1 = A; // efficiency from the same simulation as the data; 1.5 % per bin is added for its limited statistics
   // broad states: the mass spectrum is fitted in every angular bin instead of using sidebands
   if (wide) { const g2 = RNG(hash('pw' + id + run.seed)); for (let i = 0; i < n; i++) { const a = poisQ(sig[i], rg.u()), ef = S1[i] / norm, N = a - under[i] * (1 + 0.004 * g2.g()), er = Math.sqrt(2 * Math.max(1, a) + (0.004 * under[i]) ** 2 + (0.02 * N) ** 2); if (ef > 0.12) { y.push(N / ef); e.push(er / ef); } else { y.push(NaN); e.push(NaN); } } return { y, e, eff: S1.map(v => v / norm), n, tmax, raw: [...sig], var: varName }; }
+  // decay angle of narrow states: the background is taken from a fit in every bin, known to a few per cent. Sidebands far from the peak have another angular shape
+  if (varName === 'cs') { const g2 = RNG(hash('pn' + id + run.seed)); for (let i = 0; i < n; i++) { const a = poisQ(sig[i], rg.u()), ef = S1[i] / norm, N = a - under[i] * (1 + 0.03 * g2.g()), er = Math.sqrt(1.3 * Math.max(1, a) + (0.04 * under[i]) ** 2 + (0.02 * N) ** 2); if (ef > 0.12) { y.push(N / ef); e.push(er / ef); } else { y.push(NaN); e.push(NaN); } } return { y, e, eff: S1.map(v => v / norm), n, tmax, raw: [...sig], var: varName }; }
   for (let i = 0; i < n; i++) { const a = poisQ(sig[i], rg.u()), b = poisQ(side[i], rg.u()), ef = S1[i] / norm; const N = a - rt * b, er = Math.sqrt(Math.max(1, a) + rt * rt * b + (0.015 * N) ** 2); if (ef > 0.12) { y.push(N / ef); e.push(er / ef); } else { y.push(NaN); e.push(NaN); } }
   return { y, e, eff: S1.map(v => v / norm), n, tmax, raw: [...sig], var: varName };
 }
