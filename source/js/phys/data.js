@@ -31,7 +31,7 @@ export const P = {
     modes: { KK: 0.491, ee: 2.979e-4, mumu: 2.85e-4, pipipi0: 0.154 }, predict: '≈ 1.02 GeV' },
   K0s: { name: 'K⁰ₛ', full: 'neutral kaon (short-lived)', q: 'ds̄', m: 0.497611, ct: 0.026844, J: '0', P: '−', lam: 0, base: 40, tier: 1,
     modes: { pipi: 0.692 }, predict: '≈ 500 MeV, decays in flight' },
-  Kst: { name: 'K*(892)⁰', full: 'excited kaon', q: 'ds̄', m: 0.89555, w: 0.0473, J: '1', P: '−', lam: -0.7, base: 35, tier: 2,
+  Kst: { name: 'K̄*(892)⁰', full: 'excited kaon', q: 'sd̄', m: 0.89555, w: 0.0473, J: '1', P: '−', lam: -0.7, base: 35, tier: 2,
     modes: { Kpi: 0.6667 }, predict: '≈ 890 MeV' },
   Lam: { name: 'Λ', full: 'lambda hyperon', q: 'uds', m: 1.115683, ct: 0.0789, J: '1/2', P: '+', lam: 0, base: 45, tier: 1, baryon: 1,
     modes: { ppi: 0.641 }, predict: '≈ 1.12 GeV, decays in flight' },
@@ -78,15 +78,15 @@ export const P = {
   // hypernuclei: a Λ bound in a nucleus
   H3L: { name: '³ΛH', full: 'hypertriton', q: 'pnΛ', m: 2.99114, ct: 0.0711, J: '1/2', P: '+', lam: 0, base: 110, tier: 0, ion: true, baryon: 1, modes: { h3pi: 0.25 }, predict: '≈ 2.99 GeV, lives about as long as the free Λ' },
   H4L: { name: '⁴ΛH', full: 'hyperhydrogen-4', q: 'pnnΛ', m: 3.9225, ct: 0.0645, J: '0', P: '+', lam: 0, base: 120, tier: 0, ion: true, baryon: 1, modes: { h4pi: 0.5 }, predict: '≈ 3.92 GeV, bound by 2 MeV' },
-  // hypothetical, mass and coupling are different in every campaign
-  G0: { name: 'G⁰', full: 'scalar glueball (hypothetical)', q: 'gg, no quarks at all', m: 1.7, w: 0.09, J: '0', P: '+', lam: 0, base: 260, tier: 6, secret: true,
-    modes: { pipi: 0.31, KK: 0.24 }, predict: '1.6–1.85 GeV from lattice QCD, about 100 MeV wide' },
-  Ax: { name: 'A′', full: 'dark photon (hypothetical)', q: 'beyond the Standard Model', m: 0.21, w: 1e-9, J: '1', P: '−', lam: 0.6, base: 600, tier: 6, secret: true,
-    modes: { ee: 1 }, predict: 'unknown mass, 0.15–0.45 GeV, if it exists at all' },
+  /* Not settled in nature. Values vary a little from campaign to campaign, inside what measurements and theory allow, see setSecret. */
+  G0: { name: 'f₀(1710)', full: 'scalar glueball candidate', q: 'mostly gluons, if the interpretation is right', m: 1.723, w: 0.149, J: '0', P: '+', lam: 0, base: 260, tier: 6, secret: true,
+    modes: { pipi: 0.055, KK: 0.18 }, predict: '1.65–1.8 GeV from lattice QCD, about 150 MeV wide' },
+  Ax: { name: 'A′', full: 'dark photon (hypothetical)', q: 'beyond the Standard Model', m: 0.18, w: 1e-9, J: '1', P: '−', lam: 0.6, base: 600, tier: 6, secret: true,
+    modes: { ee: 1 }, predict: 'mass unknown. Between 150 and 210 MeV earlier searches leave the most room' },
 };
 /* Properties of the hot zone, one entry per colliding system and energy range. */
 export const HOTPAR = { kin: ['tkin', 'beta', 'npi'], flow: ['v1', 'v2'], rad: ['trad'], fluc: ['kurt'] };
-export const SECRET = { mu: 0.45, T: 0.14 }; // critical endpoint, drawn per campaign
+export const SECRET = { mu: 0.55, T: 0.126, eps2: 4e-7, ax: true }; // critical endpoint and dark photon coupling, see setSecret
 { const R = [['1–2 A GeV', 50, 'dense'], ['2–15 A GeV', 80, 'very dense'], ['15–158 A GeV', 110, 'hot']]; for (const n of ['Ag', 'Au', 'Pb']) R.forEach(([e, b, w], i) => { P['hot' + n + i] = { name: `${n}+${n} ${e}`, full: `${w} matter`, q: 'nuclear matter at several times normal density', m: 0, w: 0, J: '', lam: 0, base: b, tier: 0, ion: true, hot: true, sys: n, reg: i, modes: { kin: 1, flow: 1, fluc: 1, rad: 1 }, predict: ['50–80 MeV', '80–120 MeV', '100–210 MeV'][i] }; }); }
 for (const k in P) P[k].id = k;
 // lepton-pair continuum (Drell-Yan, Bethe-Heitler), background only
@@ -96,23 +96,25 @@ Object.defineProperty(P, 'RAD', { enumerable: false, value: { id: 'RAD', name: '
 /* Inclusive cross sections, sigma = s0 (1 - th/rs)^a, mb per nucleon.
    p: inelastic pN data from PS, SPS, ISR; pi, K: scaled from bubble-chamber data; g: photoproduction. */
 export const XS = {
-  p: { eta: [11.3, 1.6, 2.424], rho: [15.7, 2.3, 2.652], omega: [15.9, 2.3, 2.66], etap: [2.3, 2.5, 2.834], phi: [0.86, 3.05, 2.896], K0s: [7.4, 3, 2.625], Kst: [5.6, 3, 3.02],
+  p: { eta: [11.3, 1.6, 2.424], rho: [15.7, 2.3, 2.652], omega: [15.9, 2.3, 2.66], etap: [2.3, 2.5, 2.834], phi: [0.86, 3.05, 2.896], K0s: [7.4, 3, 2.625], Kst: [5.2, 2.7, 3.27],
     Lam: [5.1, 2.8, 2.548], Dpp: [7, 0.5, 2.17], Sig0: [1.7, 2.8, 2.625], S1385: [0.85, 2.8, 2.82], L1520: [0.7, 2.9, 2.95], Xi: [0.16, 4, 3.25], Om: [0.0035, 5, 4.09],
     D0: [0.066, 5, 5.6], Dp: [0.030, 5, 5.6], Lc: [0.018, 4.5, 5.2], Jpsi: [6.38e-4, 12, 3.0969], psi2: [0.95e-4, 12, 3.686], chi1: [3.3e-4, 12, 3.511], chi2: [4.0e-4, 12, 3.556],
     Y1: [2.9e-6, 12, 9.46], Y2: [0.93e-6, 12, 10.02], Y3: [0.47e-6, 12, 10.36] },
-  pi: { eta: [7.5, 1.5, 1.487], rho: [12, 1.5, 1.714], omega: [11, 1.7, 1.721], etap: [1.9, 2.1, 1.897], phi: [0.6, 2.8, 1.96], K0s: [4.8, 2.3, 1.613], Kst: [4.2, 2.4, 2.01],
-    Lam: [2.6, 1.4, 1.613], Dpp: [2.6, 0.6, 1.37], Sig0: [0.9, 1.6, 1.69], S1385: [0.45, 1.9, 1.88], L1520: [0.4, 2, 2.02], Xi: [0.09, 3.4, 2.31], Om: [0.0018, 4.5, 3.16],
+  pi: { eta: [7.5, 1.5, 1.487], rho: [12, 1.5, 1.714], omega: [11, 1.7, 1.721], etap: [1.9, 2.1, 1.897], phi: [0.6, 2.8, 1.96], K0s: [4.8, 2.3, 1.613], Kst: [3.9, 2.2, 2.33],
+    Lam: [2.6, 1.4, 1.613], Dpp: [1.4, 1.1, 1.45], Sig0: [0.9, 1.6, 1.69], S1385: [0.45, 1.9, 2.02], L1520: [0.4, 2, 2.02], Xi: [0.09, 3.4, 2.31], Om: [0.0018, 4.5, 3.16],
     D0: [0.055, 4.4, 4.7], Dp: [0.026, 4.4, 4.7], Lc: [0.012, 4, 4.2], Jpsi: [1.0e-3, 9.5, 3.0969], psi2: [1.6e-4, 9.5, 3.686], chi1: [4.2e-4, 9.5, 3.511], chi2: [4.6e-4, 9.5, 3.556],
     Y1: [9e-6, 11, 9.46], Y2: [2.9e-6, 11, 10.02], Y3: [1.4e-6, 11, 10.36] },
   K: { eta: [6.5, 1.5, 1.66], rho: [9, 1.5, 1.9], omega: [8, 1.7, 1.9], etap: [2.4, 1.9, 2.07], phi: [2.0, 1.6, 2.14], K0s: [8, 0.7, 1.5], Kst: [6.5, 1.0, 1.83],
-    Lam: [6.0, 0.7, 1.26], Dpp: [2.0, 0.7, 1.73], Sig0: [2.0, 0.8, 1.33], S1385: [1.6, 0.8, 1.53], L1520: [1.0, 0.8, 1.66], Xi: [0.35, 1.1, 1.82], Om: [0.016, 1.8, 2.67],
+    Lam: [6.0, 0.7, 1.26], Dpp: [1.2, 1.1, 1.8], Sig0: [2.0, 0.8, 1.33], S1385: [1.6, 0.8, 1.53], L1520: [1.0, 0.8, 1.66], Xi: [0.35, 1.1, 1.82], Om: [0.016, 1.8, 2.67],
     D0: [0.05, 4.4, 4.7], Dp: [0.024, 4.4, 4.7], Lc: [0.012, 4, 4.2], Jpsi: [0.9e-3, 9.5, 3.0969], psi2: [1.4e-4, 9.5, 3.686], chi1: [3.8e-4, 9.5, 3.511], chi2: [4.2e-4, 9.5, 3.556] },
-  g: { eta: [0.022, 0.7, 1.486], rho: [0.034, 0.5, 1.55], omega: [0.012, 0.6, 1.721], etap: [0.0022, 0.8, 1.896], phi: [7e-4, 0.7, 1.958], K0s: [0.006, 1.5, 1.687], Kst: [0.0035, 1.5, 2.01],
+  g: { eta: [0.022, 0.7, 1.486], rho: [0.034, 0.5, 1.55], omega: [0.012, 0.6, 1.721], etap: [0.0022, 0.8, 1.896], phi: [7e-4, 0.7, 1.958], K0s: [0.006, 1.5, 1.687], Kst: [0.0034, 1.4, 2.33],
     Lam: [0.0055, 0.9, 1.61], Dpp: [0.055, 0.5, 1.371], Sig0: [0.0035, 0.9, 1.687], S1385: [0.0016, 1.0, 1.877], L1520: [0.0014, 0.9, 2.013], Xi: [4e-5, 2.0, 2.31], Om: [6e-7, 3, 3.16],
-    D0: [0.0009, 3, 4.15], Dp: [0.0004, 3, 4.15], Lc: [0.0005, 3, 4.15], Jpsi: [2.4e-5, 2.4, 4.035], psi2: [3.6e-6, 2.4, 4.62] },
+    D0: [0.0009, 2.6, 4.67], Dp: [0.0004, 2.6, 4.68], Lc: [0.0005, 3, 4.15], Jpsi: [2.4e-5, 2.4, 4.035], psi2: [3.6e-6, 2.4, 4.62] },
 };
+const HEAVY = ['Jpsi', 'psi2', 'chi1', 'chi2', 'Y1', 'Y2', 'Y3'];
 export const xsec = (beam, id, rs) => {
-  const x = XS[beam]?.[id]; if (!x) return 0;
+  if (id === 'Ax') return SECRET.eps2 * (2 * 0.3936 * (1 - (P.Ax.m / P.eta.m) ** 2) ** 3 * xsec(beam, 'eta', rs));
+  const x = XS[beam]?.[id]; if (!x) return 0; if (HEAVY.includes(id) && rs < P[id].m + (beam === 'p' ? 2 : 1) * M.p) return 0; // the nucleons have to survive
   const f = 1 - x[2] / rs; return f <= 0 ? 0 : x[0] * Math.pow(f, x[1]);
 };
 // Total inelastic cross section per nucleon
@@ -127,10 +129,10 @@ export const BEAMS = {
     note: 'Bremsstrahlung photons tagged between 25 % and 93 % of the electron energy. Clean, low multiplicity, small cross sections.' },
   p: { id: 'p', name: 'Protons', sym: 'p', m: M.p, q: 1, eMin: 1.5, eMax: [4, 30, 30, 120, 450], iMin: 4, iMax: [8, 9.5, 10, 11, 12], unit: 'p/s', level: 0,
     note: 'Primary beam. High intensity and everything at once: rich in signals, rich in background.' },
-  pi: { id: 'pi', name: 'Pions', sym: 'π⁻', m: M.pi, q: -1, eMin: 0.8, eMax: [0, 20, 25, 100, 190], iMin: 4, iMax: [0, 7, 7.7, 8, 8.5], unit: 'π/s', level: 1,
-    note: 'Secondary beam from the production target. Opens strangeness close to threshold and hidden charm at high momentum.' },
-  K: { id: 'K', name: 'Kaons', sym: 'K⁻', m: M.K, q: -1, eMin: 0.8, eMax: [0, 0, 12, 40, 70], iMin: 3, iMax: [0, 0, 6, 6.5, 6.7], unit: 'K/s', level: 2,
-    note: 'RF-separated kaons. Bring their own strange quark, which is what makes Ξ and Ω affordable.' },
+  pi: { id: 'pi', name: 'Negative pions (π⁻)', sym: 'π⁻', m: M.pi, q: -1, eMin: 0.8, eMax: [0, 20, 25, 100, 190], iMin: 4, iMax: [0, 7, 7.7, 8, 8.5], unit: 'π/s', level: 1,
+    note: 'Secondary beam, negatively charged. A π⁻ meets a proton and leaves strangeness, charm or just neutral mesons behind. Opens strangeness close to threshold and hidden charm at high momentum.' },
+  K: { id: 'K', name: 'Negative kaons (K⁻)', sym: 'K⁻', m: M.K, q: -1, eMin: 0.8, eMax: [0, 0, 12, 40, 70], iMin: 3, iMax: [0, 0, 6, 6.5, 6.7], unit: 'K/s', level: 2,
+    note: 'RF-separated K⁻. They bring their own strange quark, which is what makes Ξ and Ω affordable.' },
   Ag: { id: 'Ag', name: 'Silver ions', sym: 'Ag', ion: true, A: 108, Z: 47, m: M.p, q: 47, eMin: 0.6, eMax: [1.65, 11, 11, 40, 158], iMin: 4, iMax: [7, 8, 8.3, 8.3, 8], unit: 'ions/s', level: 0,
     note: 'Medium-heavy nuclei. Fewer tracks per event than gold and a little more energy per nucleon: the easier start into heavy ions.' },
   Au: { id: 'Au', name: 'Gold ions', sym: 'Au', ion: true, A: 197, Z: 79, m: M.p, q: 79, eMin: 0.6, eMax: [1.25, 11, 11, 40, 158], iMin: 4, iMax: [6.7, 7.7, 8, 8, 8], unit: 'ions/s', level: 0,
@@ -138,6 +140,7 @@ export const BEAMS = {
   Pb: { id: 'Pb', name: 'Lead ions', sym: 'Pb', ion: true, A: 208, Z: 82, m: M.p, q: 82, eMin: 0.6, eMax: [1.1, 11, 11, 40, 158], iMin: 4, iMax: [6.7, 7.7, 8, 8, 8], unit: 'ions/s', level: 0,
     note: 'The heaviest beam. At full energy a central collision makes more than a thousand particles.' },
 };
+export const beamName = b => BEAMS[b].name[0].toLowerCase() + BEAMS[b].name.slice(1); // for use inside a sentence
 // rho g/cm3, lam interaction length cm (inelastic), X0 cm, A
 export const TARGETS = {
   LH2: { name: 'Liquid hydrogen', A: 1, rho: 0.0708, X0: 890, lam: 718, tMin: 1, tMax: 30, costDay: 0.9, cost: 60, note: 'No nuclear smearing, few secondaries. Needs a cryostat.' },
@@ -184,9 +187,9 @@ export const CH = {
 for (const k in CH) CH[k].id = k;
 export const LEVELS = [
   { pts: 0, name: 'Test beam user', text: 'Photons to 2.5 GeV, protons to 4 GeV, ion beams at 1 to 2 A GeV' },
-  { pts: 150, name: 'Principal investigator', text: 'Protons to 30 GeV, pion beam to 20 GeV, ions to 11 A GeV' },
-  { pts: 600, name: 'Spokesperson', text: 'Separated kaon beam, photons to 12 GeV' },
-  { pts: 1500, name: 'Collaboration leader', text: 'Protons to 120 GeV, pions to 100 GeV, ions to 40 A GeV' },
+  { pts: 150, name: 'Principal investigator', text: 'Protons to 30 GeV, π⁻ beam to 20 GeV, ions to 11 A GeV' },
+  { pts: 600, name: 'Spokesperson', text: 'Separated K⁻ beam, photons to 12 GeV' },
+  { pts: 1500, name: 'Collaboration leader', text: 'Protons to 120 GeV, π⁻ to 100 GeV, ions to 40 A GeV' },
   { pts: 2800, name: 'Laboratory legend', text: 'Protons to 450 GeV at 10¹² per second, ions to 158 A GeV' },
 ];
 export const levelOf = pts => { let l = 0; LEVELS.forEach((x, i) => { if (pts >= x.pts) l = i; }); return l; };
@@ -195,12 +198,18 @@ export const rsOf = (beam, E) => { // E: kinetic (hadron) or photon/electron end
 };
 export const isPrompt = id => !P[id].ct;
 
-// The hidden sector: mass and strength drawn once per campaign
+/* What nobody has settled yet, drawn once per campaign inside today's limits.
+   f0(1710): Breit-Wigner mass 1723 +7 -6 MeV and width 149 +- 10 MeV (PDG 2026), pole estimate 1680-1820 MeV; K+K- : pi+pi- from Gamma(pipi)/Gamma(KK) = 0.23.
+   Dark photon: below the muon-pair threshold, mixing eps^2 just under the limits of BaBar, A1 and NA48/2 (some 10^-7). Its rate follows from
+   the eta rate: BR(eta -> gamma A') = 2 eps^2 (1 - m^2/m_eta^2)^3 BR(eta -> gamma gamma).
+   Critical endpoint: lattice QCD excludes mu_B < 450 MeV and T > 130 MeV, proton fluctuations at 3 to 3.9 GeV and at 7.7 GeV follow
+   the baseline, recent estimates scatter around 580 to 650 MeV. That leaves the unmeasured gap between them. */
 export function setSecret(seed) {
   const r = n => { let x = Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); };
-  P.Ax.m = Math.round((0.165 + 0.26 * r(1)) * 1e5) / 1e5; const k = 0.4 + 0.5 * r(2);
-  XS.p.Ax = [2.2e-4 * k, 1.8, 2.2]; XS.pi.Ax = [1.4e-4 * k, 1.8, 1.4]; XS.g.Ax = [2.4e-6 * k, 0.8, 1.25]; XS.K.Ax = [1.2e-4 * k, 1.8, 1.6];
-  P.G0.m = Math.round((1.62 + 0.22 * r(3)) * 1e4) / 1e4; P.G0.w = Math.round((0.065 + 0.05 * r(4)) * 1e4) / 1e4; SECRET.mu = Math.round((0.42 + 0.2 * r(5)) * 1e3) / 1e3; SECRET.T = Math.round((0.166 - 0.139 * SECRET.mu ** 2 - 0.053 * SECRET.mu ** 4 + 0.006) * 1e4) / 1e4;
+  P.Ax.m = Math.round((0.15 + 0.055 * r(1)) * 1e5) / 1e5; SECRET.eps2 = (3 + 3 * r(2)) * 1e-7; SECRET.ax = r(6) < 0.5; // whether it exists is open in nature, so it is open here
+  P.G0.m = Math.round((1.705 + 0.045 * r(3)) * 1e4) / 1e4; P.G0.w = Math.round((0.135 + 0.028 * r(4)) * 1e4) / 1e4;
+  SECRET.mu = Math.round((0.53 + 0.05 * r(5)) * 1e3) / 1e3; SECRET.T = 0.1565 * (1 - 0.0158 * (SECRET.mu / 0.1565) ** 2);
 }
-Object.assign(XS.p, { f2: [3.1, 2.4, 3.15], f2p: [0.35, 2.9, 3.4], G0: [0.55, 3, 3.6] }); Object.assign(XS.pi, { f2: [4.2, 1.6, 2.22], f2p: [0.28, 2.4, 2.46], G0: [0.3, 2.4, 2.65] }); Object.assign(XS.K, { f2: [2.2, 1.6, 2.7], f2p: [0.9, 1.6, 2.95], G0: [0.12, 2, 3.1] }); Object.assign(XS.g, { f2: [2.2e-3, 0.8, 2.22], f2p: [2.5e-4, 0.8, 2.46] });
+// f0(1710): as strong in K+K- as the f2'(1525) next to it, as seen in central production at 450 GeV
+Object.assign(XS.p, { f2: [3.1, 2.4, 3.15], f2p: [0.35, 2.9, 3.4], G0: [1.1, 3, 3.6] }); Object.assign(XS.pi, { f2: [4.2, 1.6, 2.22], f2p: [0.28, 2.4, 2.46], G0: [0.65, 2.4, 2.65] }); Object.assign(XS.K, { f2: [2.2, 1.6, 2.7], f2p: [0.9, 1.6, 2.95], G0: [0.25, 2, 3.1] }); Object.assign(XS.g, { f2: [2.2e-3, 0.8, 2.22], f2p: [2.5e-4, 0.8, 2.46], G0: [1.2e-5, 0.8, 2.66] });
 setSecret(1);

@@ -1,5 +1,5 @@
 // From simulated events to candidate lists, spectra, projections and fits.
-import { M, P, SPM, SPZ, CH, XS } from './data.js';
+import { M, P, SPM, SPZ, CH, XS, SECRET } from './data.js';
 import { ncoll, npart, meanY } from './ions.js';
 import { RNG, hash, Phi, poisQ, voigt, gaus, clamp, relBW } from './math.js';
 import { simEvent, produced, THR } from './sim.js';
@@ -127,7 +127,10 @@ export function buildDataset(S, run, chId, tick) {
   return finish();
 
   function finish() {
-    const fb = FB[chId] / 1000, lo = ch.range[0], nb = Math.round((ch.range[1] - lo) / fb), ds = { id: chId, fb, lo, nb, procs, runSeed: run.seed, nd, thr: ch.single ? -9 : ch.d.reduce((s, x) => s + (x === 'g' ? 0 : SPM[HY[x][0]]), 0) };
+    // the search needs to know what a dark photon of a given coupling would look like, whether or not there is one
+    const ax = procs.findIndex(p => p.kind === 'sig' && p.id === 'Ax'), axp = ax >= 0 ? procs[ax] : null; if (ax >= 0 && !SECRET.ax) procs.splice(ax, 1);
+    if (run.nz) { const D = ch.d, nzf = Math.max(D.includes('g') ? run.nz[0] : 0, D.some(d => d !== 'g') || ch.single ? run.nz[1] : 0); for (const p of procs) if (p.kind === 'mb' || p.kind === 'ue') p.scale *= 1 + nzf; } // noise hits fake extra clusters and tracks
+    const fb = FB[chId] / 1000, lo = ch.range[0], nb = Math.round((ch.range[1] - lo) / fb), ds = { axp, id: chId, fb, lo, nb, procs, runSeed: run.seed, nd, thr: ch.single ? -9 : ch.d.reduce((s, x) => s + (x === 'g' ? 0 : SPM[HY[x][0]]), 0) };
     // resolution versus mass from true signal candidates
     const pts = []; for (const p of procs) if (p.kind === 'sig' && p.c.n > 20) { let s = 0, sw = 0; const r = []; for (let i = 0; i < p.c.n; i++) r.push(Math.abs(p.c.m[i] - p.c.mt[i] * (1))); r.sort((a, b) => a - b); void s; void sw; const sg = r[Math.floor(0.683 * r.length)]; p.res = Math.max(1e-4, sg); p.shape = twoGauss(r, p.res); pts.push([posOf(p.id, chId), p.res, p.shape, P[p.id].w > 0.03 ? accept(p) : null]); }
     pts.sort((a, b) => a[0] - b[0]); ds.res = pts;
@@ -152,7 +155,7 @@ export function weightOf(p, i, cut, ds) {
   if (cut.vtx) w *= vtxPass(c.v[i], cut.vtx, nd); return w;
 }
 function smooth(a, s) { // three box passes approximate a Gaussian of width s bins, reflecting at the lower edge
-  if (s < 0.6) return a; const n = a.length, r = Math.max(1, Math.round(Math.sqrt(s * s * 12 / 3 + 1) / 2 - 0.5)); let x = a;
+  if (s < 0.15) return a; const n = a.length; if (s < 1.4) { const q = s * s / 6; let x = a; for (let k = 0; k < 3; k++) { const o = new Float64Array(n); for (let i = 0; i < n; i++) o[i] = (1 - 2 * q) * x[i] + q * (x[i ? i - 1 : 0] + x[i < n - 1 ? i + 1 : n - 1]); x = o; } return x; } const r = Math.max(1, Math.round(Math.sqrt(s * s * 12 / 3 + 1) / 2 - 0.5)); let x = a;
   for (let k = 0; k < 3; k++) { const y = new Float64Array(n); let sum = 0; const g = i => i < 0 ? x[Math.min(n - 1, -i - 1)] : i >= n ? 0 : x[i]; for (let i = -r; i <= r; i++) sum += g(i); for (let i = 0; i < n; i++) { y[i] = sum / (2 * r + 1); sum += g(i + r + 1) - g(i - r); } x = y; } return x;
 }
 /* Smooth background template: maximum-likelihood fit of exp(Chebyshev) x sqrt(m - threshold), so that the limited

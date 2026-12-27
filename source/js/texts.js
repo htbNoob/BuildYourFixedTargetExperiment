@@ -1,0 +1,83 @@
+// Plain-language texts for players who have never done particle physics: what a thing is and why it is worth a look.
+export const ABOUT = {
+  pi0: 'The lightest particle that feels the strong force. It falls apart into two flashes of light almost at once, and every experiment uses it as its first test.',
+  eta: 'A heavier cousin of the π⁰ with some strange quark inside. The strong force is not allowed to break it up directly, so rare decays get a chance to show themselves.',
+  rho: 'It lives so briefly that its mass is smeared out over a wide range. That smear is no measurement error: it follows from quantum physics and tells the lifetime.',
+  omega: 'Almost as heavy as the ρ but almost twenty times narrower, because it has to decay into three pions instead of two. Side by side the two show how the decay sets the lifetime.',
+  etap: 'Far heavier than the quark model first suggested. The surplus comes from the gluon field, which makes it a window into the empty space around quarks.',
+  phi: 'A strange quark bound to its own antiquark. It decays mostly to kaons although pions would be easier, the first hint of how quark lines refuse to break.',
+  K0s: 'The first strange particle ever seen, in 1947. It flies a few centimetres before it decays, which by the standards of its size is an eternity.',
+  Kst: 'A kaon whose quarks spin in parallel. It hardly outlives the collision itself, so it reports what happened in the first moment.',
+  f2: 'Two quarks circling each other, which gives the particle two units of spin. The angles of its decay pions show it.',
+  f2p: 'The strange twin of the f₂: the same motion, but made of strange quarks. It therefore prefers kaons.',
+  Dpp: 'A proton pushed into its first excited state, with three up quarks spinning in parallel. That seemed forbidden and led to the discovery of colour, the charge of the strong force.',
+  Lam: 'The lightest relative of the proton with a strange quark. It flies several centimetres and then leaves two tracks that start out of nowhere.',
+  Sig0: 'The same quarks as the Λ in a different arrangement. It turns into a Λ by sending out one faint photon, which makes it hard to catch.',
+  S1385: 'One of the ten particles whose pattern let Gell-Mann predict the Ω⁻ before anybody had seen it.',
+  L1520: 'A Λ with internal motion. Its narrow peak in proton plus kaon stands out nicely and tests how quarks move inside.',
+  Xi: 'Two strange quarks and a cascade of two decays, one after the other. Neutron stars may contain it.',
+  Om: 'Three strange quarks and nothing else. It was predicted from a gap in a pattern, and finding it in 1964 convinced the world of quarks.',
+  D0: 'The lightest particles with a charm quark fly a tenth of a millimetre. Seeing that gap takes silicon with the precision of a hair divided by ten.',
+  Dp: 'It lives more than twice as long as its neutral sister, although both decay through the same charm quark. The other quark in the pair makes the difference.',
+  Lc: 'A proton in which charm has replaced an up quark. The shortest-lived particle here whose flight can still be seen.',
+  Jpsi: 'Charm bound to anticharm. Two groups found it in November 1974, nobody doubted quarks afterwards, and both leaders went to Stockholm.',
+  psi2: 'The J/ψ with more internal energy, like an atom in an excited state. The distance between the two measures the force between quarks.',
+  chi1: 'Charm and anticharm circling each other. It falls to the J/ψ and sends out a photon, just as an excited atom does.',
+  chi2: 'The close neighbour of the χc1. Only 46 MeV separate them, a tiny split caused by the magnetism of the spinning quarks.',
+  Y1: 'Beauty bound to antibeauty, ten times as heavy as a proton. In 1977 it revealed the fifth quark.',
+  Y2: 'The first excited state of beauty and antibeauty. Quarks this heavy move slowly, so their force can be calculated and compared.',
+  Y3: 'The highest rung of the ladder that still holds. Three peaks in a row are the fingerprint of the force between quarks.',
+  tpi: 'The most common product of any collision. Pions carry the force that holds atomic nuclei together.',
+  tK: 'A charged kaon carries strangeness out of the collision. Counting kaons tells how easily strange quarks are made.',
+  tp: 'Antimatter, made from pure energy: every antiproton is born together with a proton.',
+  tpr: 'The proton itself. Its place in the spectrum is known to ten digits, so it is the ruler for everything else.',
+  td: 'A proton and a neutron that found each other as the fireball cooled. They are bound so weakly that their survival is a small riddle.',
+  tt: 'The heaviest form of hydrogen. In a collision it forms from three nucleons that happen to fly side by side.',
+  th: 'A light helium nucleus with two charges. It bends twice as strongly as its mass suggests, which makes it easy to spot.',
+  H3L: 'A proton, a neutron and a Λ, held together so loosely that the Λ circles far outside. It is the simplest nucleus with a strange quark.',
+  H4L: 'Hydrogen with two neutrons and a Λ. Comparing it with the hypertriton shows how a Λ feels the nucleons around it.',
+  G0: 'Gluons, the carriers of the strong force, attract each other, so a particle of force alone should exist. This one is the best candidate, but ordinary mesons mix in and the case is open.',
+  Ax: 'A messenger of dark matter, if there is one. It would behave like a photon with a mass and a very weak grip on ordinary matter. Nobody has seen it, so a clear no is worth a paper too.',
+};
+export const hotAbout = i => ['Two nuclei squeezed to two or three times their normal density, about as dense as the collision of two neutron stars. You measure how hot that matter gets and how hard it pushes back.', 'The densest matter that can be made in a laboratory. If nuclear matter has a boiling point with a critical end, it should be somewhere around here.', 'Hot enough for protons to dissolve into quarks and gluons, the state of the whole universe in its first microseconds.'][i];
+export const FAMILIES = {
+  'Light mesons': 'A quark and an antiquark each. They are cheap to make and teach you your detector.', 'Baryons': 'Three quarks each, relatives of the proton. Those with strange quarks live long enough to fly a visible distance.', 'Charm': 'The charm quark is heavier than a whole proton. These particles are rare, and finding them takes precision or intensity.', 'Beauty': 'The heaviest quark that lives long enough to form particles. Only the highest energies make it.',
+  'Seen directly by time of flight': 'These live long enough to cross the whole detector. Momentum and speed together give their mass.', 'Hypernuclei': 'Atomic nuclei with a strange particle inside. Only collisions of heavy nuclei make them in numbers.', 'Hot and dense matter': 'Not a particle but a drop of matter, made when two large nuclei collide. You measure its temperature, motion and fluctuations.', 'Speculation': 'Open questions, in the game as in reality.',
+};
+// what a piece of equipment does, in everyday words
+export const PLAIN = {
+  scint: 'Plastic that flashes when a particle passes. It is the starter pistol of the experiment: it says that something happened, and when.',
+  mrpc: 'A stopwatch the size of a wall. Particles of the same momentum fly at different speeds if their masses differ, and this detector sees the difference.',
+  si: 'The same material as a camera chip. It marks where a particle passed to a hundredth of a millimetre, enough to see a particle decay just behind the target.',
+  gem: 'A thin foil with microscopic holes that multiplies the few electrons a particle leaves in gas. A fast and precise way to draw tracks in a crowded place.',
+  dc: 'Thousands of wires in gas. A passing particle frees electrons that drift to the nearest wire, and the drift time tells how far away it was.',
+  straw: 'Metallised drinking straws with a wire in the middle. Each one says how close the particle came, and many layers together draw a track with hardly any material in the way.',
+  tpc: 'A barrel of gas that works like a 3D camera. It photographs whole tracks, and how thickly each is drawn tells what left it.',
+  ecal: 'Heavy, clear crystals or glass that stop light particles and glow in proportion to their energy. The only way to see photons, which leave no track.',
+  hcal: 'A stack of iron and scintillator that stops nearly everything. It catches neutrons, which other detectors hardly notice.',
+  cher: 'Some particles outrun light in glass or gas and make a flash like a sonic boom. If there is no flash, the particle was too slow, and so too heavy.',
+  rich: 'It catches that flash as a ring of light. The size of the ring gives the speed, and speed with momentum gives the name of the particle.',
+  trd: 'Stacks of foil in which very fast particles give off X-rays. In practice only electrons are fast enough, so they give themselves away.',
+  muon: 'Thick iron with detectors behind it. Almost nothing but muons makes it through.',
+  absorber: 'A block that swallows the crowd right behind the target and lets muons through. It blurs their direction, but it allows a thousand times more beam.',
+  solenoid: 'A large coil around the target. Its field bends the tracks of charged particles, and the bend tells their momentum. Slower particles curl up more.',
+  dipole: 'A magnet that bends forward particles sideways. Trackers in front and behind measure the kink, and from it the momentum.',
+  toroid: 'Coils around the beam like the segments of an orange. Particles are bent on their way out while the target itself stays free of any field.',
+  rq: 'Electronics that measure how large a pulse is. Calorimeters and Cherenkov counters need it.', rt: 'Electronics that measure when a pulse arrives. Timing walls and wire chambers need it.', rf: 'Electronics that record the whole shape of a pulse. Dearer, but fast and good for both size and time.', rd: 'Fibre-optic links for detectors that digitise their own signals, such as silicon.',
+};
+export const BEAMTXT = {
+  g: 'Light of very high energy. It makes few particles at a time, so the pictures are clean.', p: 'Nuclei of hydrogen, the workhorse of every accelerator. They make everything, in large numbers and all at once.', pi: 'Short-lived particles with negative charge, made by protons in a first target and steered to yours before they decay. They need less energy to make something new.', K: 'Particles that already carry a strange quark, a head start for making strange things.',
+  Ag: 'Whole atomic nuclei of silver, without their electrons.', Au: 'Whole atomic nuclei of gold. For an instant, two of them make a drop of matter as dense as a neutron star collision.', Pb: 'Whole atomic nuclei of lead, the heaviest beam here.',
+};
+export const GLOSSARY = [
+  ['GeV and MeV', 'Units for energy and mass. A proton weighs about 1 GeV, which is 1000 MeV. An electron weighs half an MeV.'],
+  ['Spectrum', 'A bar chart of all measured masses. A particle shows up as a peak at its own mass.'],
+  ['Background', 'Pairs that only look like a decay because two unrelated particles were combined. It is always there, usually as a smooth hill under the peak.'],
+  ['σ (sigma)', 'How sure you can be. At 5 σ the chance that a peak is a mere fluke is about one in three million: that counts as a discovery.'],
+  ['Resolution', 'How sharp your detector sees. A blurred detector turns a thin line into a wide bump that drowns in the background.'],
+  ['Trigger', 'The electronics that decide within a millionth of a second which collisions to keep. There are far too many to record them all.'],
+  ['Calibration', 'Comparing your instruments with something known, like weighing a one-kilogram block before you trust the scale.'],
+  ['Displaced vertex', 'Two tracks that start next to the target instead of in it. Something invisible flew that distance and then decayed.'],
+];
+export const INTRO = `<h2>Physics in two minutes</h2><svg class="ix" viewBox="0 0 720 190" role="img" aria-label="A beam hits a target, new particles fly out, a detector records them, and a peak appears in the spectrum"><g fill="none" stroke="#17392f" stroke-width="3" stroke-linecap="round"><path d="M14 95h122"/><path d="M122 86l16 9-16 9" stroke-linejoin="round"/></g><rect x="146" y="68" width="16" height="54" rx="2" fill="#8a5a00"/><g fill="none" stroke-width="3" stroke-linecap="round"><path d="M162 95C220 70 268 52 322 42" stroke="#c42d1f"/><path d="M162 95C214 112 262 134 322 150" stroke="#1f5fa8"/><path d="M162 95L322 92" stroke="#f4b400" stroke-dasharray="7 7"/></g><g fill="#2c6753"><rect x="326" y="24" width="24" height="26"/><rect x="326" y="54" width="24" height="26" opacity=".35"/><rect x="326" y="84" width="24" height="26"/><rect x="326" y="114" width="24" height="26" opacity=".35"/><rect x="326" y="144" width="24" height="26"/></g><g fill="none" stroke="#17392f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M374 95h40"/><path d="M402 86l14 9-14 9"/><path d="M452 26v136h250"/></g><path d="M456 118C500 112 520 116 548 118C566 116 568 44 580 44C592 44 594 122 612 126C640 134 670 142 700 148" fill="none" stroke="#c42d1f" stroke-width="3.5"/><path d="M456 118C520 116 590 124 700 148" fill="none" stroke="#1f5fa8" stroke-width="2.5" stroke-dasharray="7 6"/><g font-family="Barlow, Arial, sans-serif" font-size="15" font-weight="600" fill="#15211d" text-anchor="middle"><text x="70" y="72">Beam</text><text x="154" y="144">Target</text><text x="246" y="26">New particles</text><text x="338" y="187">Detector</text><text x="640" y="60">A peak:</text><text x="640" y="79">something new</text><text x="640" y="182">Mass</text></g></svg>
+<ol class="intro"><li><b>Energy turns into matter.</b> You fire a beam of tiny particles at a block of material. Some hit a nucleus, and part of the energy becomes new particles that are not found in everyday matter.</li><li><b>Most of them are gone at once.</b> They break up long before they reach a detector. What you see are the pieces: light, electrons, pions, protons.</li><li><b>From the pieces you work out the whole.</b> Measure the energy and direction of every piece, and you can calculate the mass of what broke up. That is what your detector is for.</li><li><b>One collision proves nothing.</b> Unrelated pieces give any random mass. A real particle gives the same mass again and again, so after millions of collisions a peak grows out of a smooth background.</li><li><b>Then you tell the world.</b> Fit the peak, publish the result, earn points and money, and build something better.</li></ol>`;

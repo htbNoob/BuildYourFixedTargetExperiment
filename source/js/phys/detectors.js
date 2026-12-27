@@ -121,7 +121,9 @@ export function fixShape(o) { for (const k of ['a2']) if (k in o && (o.form === 
 const RAD = Math.PI / 180;
 /* Frame of a sector module: central polar angle, radial distance of its middle plane, height, half-width at height v */
 export function sectorGeo(it, T) { const tc = (it.a1 + it.a2) / 2 * RAD, sr = it.dist + T / 2, H = 2 * it.dist * Math.tan((it.a2 - it.a1) / 2 * RAD), tn = Math.tan(Math.PI / it.ns); return { tc, st: Math.sin(tc), ct: Math.cos(tc), sr, H, tn, hw: v => Math.max(0, (sr * Math.sin(tc) + v * Math.cos(tc)) * tn) }; }
-export function derive(it) {
+/* qT, qX, qD: extra time spread (ns), hit error (m) and response spread left by uncorrected faults, see qa.js */
+export function derive(it) { const o = derive0(it); if (it.qT && o.st) o.st = Math.hypot(o.st, it.qT); if (it.qX && o.sx) o.sx = Math.hypot(o.sx, it.qX); if (it.qD) { if (o.dedx) o.dedx *= 1 + 6 * it.qD; if (o.npe) o.npe *= 1 - Math.min(0.6, 1.5 * it.qD); } return o; }
+function derive0(it) {
   if (it.form === 'sector' && !DET[it.type].magnet) { const N = it.ns, H = 2 * it.dist * Math.tan((it.a2 - it.a1) / 2 * RAD), w = 2 * it.dist * Math.sin((it.a1 + it.a2) / 2 * RAD) * Math.tan(Math.PI / N) * FILL, o = derive1({ ...it, form: 'plane', w, h: H, hole: 0 }); for (const k of ['chan', 'price', 'power', 'area', 'vol', 'mass', 'gasDay']) if (o[k]) o[k] = k === 'chan' ? o[k] * N : Math.round(o[k] * N * 100) / 100; o.price = Math.round(o.price * 10) / 10; o.N = N; return o; }
   if (it.form === 'sphere') { const cs = Math.cos(it.a1 * RAD) - Math.cos(it.a2 * RAD), aIn = 2 * Math.PI * it.r ** 2 * cs, T = derive1({ ...it, form: 'plane', w: 1, h: 1, hole: 0 }).T, vol = 2 * Math.PI / 3 * ((it.r + T) ** 3 - it.r ** 3) * cs, w = Math.sqrt(vol / T), k = Math.sqrt(vol / T / aIn), o = derive1({ ...it, form: 'plane', w, h: w, hole: 0, cell: it.type === 'ecal' ? it.cell * k : it.cell }); o.area = aIn; if (it.type === 'ecal') { o.cell = it.cell / 100; o.warn = it.cell > 2.6 * ECAL[it.mat].RM ? ['Cells are much wider than the Molière radius: position resolution suffers.'] : []; } if (it.type === 'scint') { o.chan = 2 * Math.ceil(aIn / (it.cell * 0.4)); o.price = Math.round((o.price + o.chan * 0.2) * 10) / 10; } return o; }
   return derive1(it);
@@ -187,7 +189,7 @@ export const runCostDay = (it, d = derive(it)) => d.power * 24 * elecPrice + (d.
 export const standbyWeek = (it, d = derive(it)) => DET[it.type].magnet ? 7 * (d.power * 0.55 * 24 * elecPrice + (d.heDay || 0) * 0.5) : 0;
 
 export const ecalRes = (it, E) => { const m = ECAL[it.mat], Ec = 0.010, tm = Math.log(Math.max(1.5, E / Ec)) + 0.5, leak = Math.min(0.6, 1.3 * Math.exp(-(it.th - tm) / 2.7));
-  return { s: Math.sqrt(m.a * m.a / E + m.b * m.b + (m.noise / E) ** 2 + (0.45 * leak) ** 2), leak }; };
+  return { s: Math.sqrt(m.a * m.a / E + m.b * m.b + (m.noise / E) ** 2 + (0.45 * leak) ** 2 + (it.qE || 0) ** 2), leak }; };
 export const ecalPos = (it, E) => { const m = ECAL[it.mat], c = it.cell / 100, wide = it.cell / (2.5 * m.RM); return c / 3.46 * (wide > 1 ? 1 : Math.min(1, 0.45 / Math.sqrt(E) * 0.6 + 0.12) + (wide > 0.8 ? 0.2 : 0)) + 0.0012; };
 
 export const ROUND = f => f === 'barrel' || f === 'sector' || f === 'sphere';

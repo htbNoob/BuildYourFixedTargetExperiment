@@ -34,13 +34,14 @@ export function yieldN(id, rs, N) {
     case 'Sig0': return s * 0.3 * ip(Y.Lam, rs); case 'S1385': return s * 0.05 * ip(Y.Lam, rs); case 'L1520': return s * 0.045 * ip(Y.Lam, rs) * Math.min(1, Math.pow(rs / 4, 2)); case 'Dpp': return N * 0.075; case 'f2': return n0() * 0.35 * ip(Y.omega, rs) * Math.min(1, (rs / 9) ** 2); case 'f2p': return s * 0.12 * ip(Y.phi, rs); case 'G0': return N * xsec('p', 'G0', rs) / 150;
     case 'RAD': return n0() * ip([1.6e-5, 1.9e-5, 2.6e-5, 4e-5, 7e-5, 1.2e-4], rs) * Math.pow(N / 190, 0.35);
   }
-  if (id === 'Ax') return N * xsec('p', id, rs) / 200; if (HARD.includes(id)) return ncoll(N) * xsec('p', id, rs) / 30 * (id === 'Jpsi' ? 0.65 : id === 'psi2' ? 0.3 : id === 'chi1' || id === 'chi2' ? 0.45 : 1);
+  if (id === 'Ax') return SECRET.eps2 * 2 * 0.3936 * (1 - (P.Ax.m / P.eta.m) ** 2) ** 3 * yieldN('eta', rs, N); if (HARD.includes(id)) return ncoll(N) * xsec('p', id, rs) / 30 * (id === 'Jpsi' ? 0.65 : id === 'psi2' ? 0.3 : id === 'chi1' || id === 'chi2' ? 0.45 : 1);
   return Y[id] ? s * ip(Y[id], rs) : 0;
 }
 export const meanY = (id, rs, Am) => { let a = 0; for (let i = 0; i < 25; i++) a += yieldN(id, rs, npart(Am, 2 + 4 * i)) / 25; return a; };
 /* true properties of the fireball in central collisions */
 export const hotTruth = (sys, rs) => { const A = BEAMS[sys].A, sm = A < 150 ? 1 : 0; return { tkin: ip(T0, rs, false) * (1 + 0.05 * sm), beta: ip(B0, rs, false) * (1 - 0.06 * sm), trad: ip(TR, rs, false) * (1 - 0.03 * sm), npi: pions(rs, 300) * (1 + 0.07 * sm), v1: ip(V1, rs, false) * (1 - 0.12 * sm), v2: ip(V2, rs, false) * (1 - 0.2 * sm), kurt: kurtOf(sys, muB(rs)) }; };
-export const muB = rs => 1.308 / (1 + 0.273 * rs), rsOfMu = mu => (1.308 / mu - 1) / 0.273, Tfo = mu => 0.166 - 0.139 * mu * mu - 0.053 * mu ** 4; // chemical freeze-out systematics
+export const muB = rs => 1.3075 / (1 + 0.288 * rs), rsOfMu = mu => (1.3075 / mu - 1) / 0.288; // chemical freeze-out systematics (Andronic et al. 2018)
+export const Tcross = mu => 0.1565 * (1 - 0.0158 * (mu / 0.1565) ** 2); // crossover line of lattice QCD: 156.5 MeV at zero density, curvature 0.0158
 export const TeffOf = (h, m) => h.tkin + m * h.beta * h.beta;
 export const initIon = run => { const b = BEAMS[run.beam], T = TARGETS[run.target]; run.ion = { A: b.A, Am: amax(b.A, T.A), sig: sigAA(run.beam, run.target), h: hotTruth(run.beam, run.rs), yc: Math.acosh((run.E + mN) / mN) / 2 }; return run.ion; };
 /* rapidity distribution in the centre of mass and mT spectrum of one particle */

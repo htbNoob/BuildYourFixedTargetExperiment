@@ -1,0 +1,25 @@
+// Raw detector plots: signal size and time against channel, stability against time.
+import { PC } from './plot.js';
+const ST = [[253, 231, 37], [181, 222, 43], [110, 206, 88], [53, 183, 121], [31, 158, 137], [38, 130, 142], [49, 104, 142], [62, 73, 137], [72, 40, 120], [58, 4, 78]];
+const LUT = Array.from({ length: 256 }, (_, i) => { const t = i / 255 * (ST.length - 1), k = Math.min(ST.length - 2, Math.floor(t)), f = t - k, w = Math.min(1, i / 60) * 0.65 + 0.35; return ST[k].map((v, j) => Math.round(255 + ((v + (ST[k + 1][j] - v) * f) - 255) * w)); });
+const nice = (span, n) => { const r = span / n, p = 10 ** Math.floor(Math.log10(r)), m = r / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; };
+const num = (v, st) => Math.abs(v) >= 1e4 ? `${+(v / 1e3).toFixed(1)}k` : v.toFixed(Math.max(0, -Math.floor(Math.log10(st) + 1e-9)));
+let tmp = null;
+/* o: { cols: Set of removed columns, thr, win: [a, b], hov: [i, j] selection in progress, small, tag } */
+export function drawMonitor(cv, m, o = {}) {
+  const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1), w = Math.max(80, r.width), h = Math.max(60, r.height); if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+  const g = cv.getContext('2d'), sm = o.small || w < 300, F = sm ? 11 : 13, L = sm ? 44 : 60, R = 12, Tp = sm ? 9 : 12, B = sm ? 32 : 42, pw = w - L - R, ph = h - Tp - B, X = v => L + (v - m.x0) / (m.x1 - m.x0) * pw; let y0 = m.y0, y1 = m.y1; if (m.one) { y0 = 0; y1 = 130; for (const v of m.y) if (v > y1) y1 = v * 1.1; } const Y = v => Tp + (1 - (v - y0) / (y1 - y0)) * ph; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); cv._m = { L, pw, n: m.n };
+  if (m.one) { g.strokeStyle = PC.ink; g.lineWidth = 1.4; g.beginPath(); let up = false; for (let i = 0; i < m.n; i++) { if (!isFinite(m.y[i])) { up = false; continue; } const a = L + i / m.n * pw, b = L + (i + 1) / m.n * pw, y = Y(m.y[i]); up ? g.lineTo(a, y) : g.moveTo(a, y); g.lineTo(b, y); up = true; } g.stroke(); }
+  else { tmp = tmp || document.createElement('canvas'); tmp.width = m.nx; tmp.height = m.ny; const c = tmp.getContext('2d'), im = c.createImageData(m.nx, m.ny), k = 255 / Math.log(1 + Math.max(1, m.max)); for (let j = 0; j < m.ny; j++) for (let i = 0; i < m.nx; i++) { const v = m.z[j * m.nx + i], q = 4 * ((m.ny - 1 - j) * m.nx + i); if (v > 0) { const l = LUT[Math.min(255, Math.round(Math.log(1 + v) * k))]; im.data[q] = l[0]; im.data[q + 1] = l[1]; im.data[q + 2] = l[2]; im.data[q + 3] = 255; } } c.putImageData(im, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(tmp, L, Tp, pw, ph); }
+  // cuts: what is removed is veiled
+  const veil = (x, y, a, b) => { g.fillStyle = 'rgba(255,255,255,.78)'; g.fillRect(x, y, a, b); g.save(); g.beginPath(); g.rect(x, y, a, b); g.clip(); g.strokeStyle = 'rgba(21,33,29,.28)'; g.lineWidth = 1; g.beginPath(); for (let q = -b; q < a; q += 7) { g.moveTo(x + q, y + b); g.lineTo(x + q + b, y); } g.stroke(); g.restore(); };
+  if (o.cols?.size) for (let i = 0; i < m.n; i++) if (o.cols.has(i)) { let j = i; while (j + 1 < m.n && o.cols.has(j + 1)) j++; veil(L + i / m.n * pw, Tp, (j - i + 1) / m.n * pw, ph); i = j; }
+  const line = v => { if (v <= y0 || v >= y1) return; g.strokeStyle = PC.fit; g.lineWidth = 2; g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(L + pw, Y(v)); g.stroke(); };
+  if (o.thr > 0) { veil(L, Y(o.thr), pw, Y(y0) - Y(o.thr)); line(o.thr); } if (o.win) { const [a, b] = o.win; if (b < y1) veil(L, Tp, pw, Y(b) - Tp); if (a > y0) veil(L, Y(a), pw, Y(y0) - Y(a)); line(a); line(b); }
+  if (o.hov) { g.fillStyle = 'rgba(242,177,0,.35)'; g.fillRect(L + o.hov[0] / m.n * pw, Tp, (o.hov[1] - o.hov[0]) / m.n * pw, ph); }
+  g.strokeStyle = g.fillStyle = PC.ink; g.lineWidth = 1.2; g.strokeRect(L, Tp, pw, ph); g.lineWidth = 1; g.font = `500 ${F}px Barlow, Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'top'; const sx = Math.max(m.kind === 'amp' || m.kind === 'time' ? 1 : 0, nice(m.x1 - m.x0, Math.max(2, pw / (sm ? 60 : 85)))); for (let v = Math.ceil(m.x0 / sx) * sx; v <= m.x1 + sx * 1e-6; v += sx) { const x = X(v); g.beginPath(); g.moveTo(x, Tp + ph); g.lineTo(x, Tp + ph - 6); g.stroke(); g.fillText(num(v, sx), Math.min(x, w - 14), Tp + ph + 4); }
+  g.textAlign = 'right'; g.textBaseline = 'middle'; const sy = nice(y1 - y0, Math.max(2, ph / (sm ? 32 : 42))); for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + sy * 1e-6; v += sy) { const y = Y(v); g.beginPath(); g.moveTo(L, y); g.lineTo(L + 6, y); g.stroke(); g.fillText(num(v, sy).replace('-', '−'), L - 5, y); }
+  g.font = `600 ${F}px Barlow, Arial, sans-serif`; g.textBaseline = 'alphabetic'; g.fillText(m.xl, w - R, h - 4); g.save(); g.translate(sm ? 11 : 14, Tp); g.rotate(-Math.PI / 2); g.fillText(m.yl, 0, 0); g.restore();
+}
+// column under a pointer position, clamped to the frame
+export const colAt = (cv, e) => { const q = cv._m, b = cv.getBoundingClientRect(); return q ? Math.max(0, Math.min(q.n - 1, Math.floor((e.clientX - b.left - q.L) / q.pw * q.n))) : 0; };

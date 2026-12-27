@@ -1,6 +1,6 @@
 // Pictures for heavy-ion bulk observables and for the phase diagram.
 import { PC } from './plot.js';
-import { muB, rsOfMu, Tfo } from '../phys/ions.js';
+import { muB, rsOfMu, Tcross } from '../phys/ions.js';
 import { shape } from '../quests.js';
 const COL = { pi: '#1f5fa8', K: '#1f7a4d', p: '#cf2f21', d: '#8a5a00' };
 const nice = (span, n) => { const r = span / n, p = 10 ** Math.floor(Math.log10(r)), m = r / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; };
@@ -29,7 +29,7 @@ export function drawHot(c, d, f, o = {}, which = 0) {
 const empty = (c, t) => { const A = new Axes(c, { x0: 0, x1: 1, y0: 0, y1: 1 }); A.g.fillStyle = '#fff'; A.g.fillRect(A.l + 1, A.t + 1, A.pw - 2, A.ph - 2); A.text(t, A.l + A.pw / 2, A.t + A.ph / 2, PC.ink, 'center'); };
 /* ---------- phase diagram: temperature against baryon chemical potential ---------- */
 export function drawPhase(c, s) {
-  const A = new Axes(c, { x0: 0, x1: 1, y0: 0, y1: 210, xl: 'Baryon chemical potential μB (GeV)', yl: 'Temperature (MeV)' }), Tq = m => 1000 * (0.166 - 0.139 * m * m - 0.053 * m ** 4) + 6;
+  const A = new Axes(c, { x0: 0, x1: 1, y0: 0, y1: 210, xl: 'Baryon chemical potential μB (GeV)', yl: 'Temperature (MeV)' }), Tq = m => 1000 * Tcross(m);
   A.clip(g => { const gr = g.createLinearGradient(A.X(0), A.Y(200), A.X(1), A.Y(60)); gr.addColorStop(0, '#f6d58a'); gr.addColorStop(1, '#e98f6b'); g.fillStyle = gr; g.beginPath(); g.moveTo(A.X(0), A.Y(210)); for (let m = 0; m <= 1.001; m += 0.02) g.lineTo(A.X(m), A.Y(Math.max(0, Tq(m) * (m > 0.86 ? 1 : 1)))); g.lineTo(A.X(1), A.Y(210)); g.fill(); g.fillStyle = '#e4ecf4'; g.beginPath(); g.moveTo(A.X(0), A.Y(0)); for (let m = 0; m <= 1.001; m += 0.02) g.lineTo(A.X(m), A.Y(Tq(m))); g.lineTo(A.X(1), A.Y(0)); g.fill(); });
   const e = s.cep; if (e) { A.curve(Tq, '#a03018', e.m, 1); A.curve(Tq, '#a03018', 0, e.m, [6, 5]); } else A.curve(Tq, 'rgba(120,60,40,.7)', 0, 1, [3, 5]);
   A.text('Quarks and gluons', A.X(0.6), A.Y(176), '#7a2c12', 'center', A.F + 2); A.text('Hadrons', A.X(0.2), A.Y(105), '#214a72', 'center', A.F + 2);
@@ -41,5 +41,8 @@ export function drawScan(c, s, f) {
   const P = (s.scan || []).map(q => [q.mu, q.v, q.e]), hi = Math.max(1.6, ...P.map(p => p[1] + p[2])) * 1.15, lo = Math.min(-0.4, ...P.map(p => p[1] - p[2])) * 1.1, A = new Axes(c, { x0: 0.18, x1: 0.84, y0: lo, y1: hi, xl: 'Baryon chemical potential μB (GeV)', yl: 'κσ² of net protons' });
   if (f?.p) { A.curve(m => f.p[0] + f.p[1] * m + f.p[2] * shape(m - f.m), PC.fit); if (f.flat) A.curve(m => f.flat.p[0] + f.flat.p[1] * m, PC.bg, A.x0, A.x1, [6, 4]); } else A.curve(m => 1 - 0.95 * m, PC.bg, A.x0, A.x1, [6, 4]); A.pts(P, PC.ink); for (const E of [1.23, 4, 11, 30, 158]) { const rs = Math.sqrt(2 * 0.938 ** 2 + 2 * (E + 0.938) * 0.938), x = A.X(muB(rs)); A.g.strokeStyle = 'rgba(21,33,29,.3)'; A.g.beginPath(); A.g.moveTo(x, A.t); A.g.lineTo(x, A.t + 12); A.g.stroke(); A.text(`${E}`, x, A.t + 20, '#4d5d56', 'center', A.F - 0.5); } A.text('A GeV', A.X(0.84) - 6, A.t + 36, '#4d5d56', 'right', A.F - 0.5);
 }
+/* Limit on the dark photon coupling against its mass */
+export function drawDark(c, d) { const A = new Axes(c, { x0: 150, x1: 210, y0: 2e-8, y1: 2e-5, log: true, xl: 'Mass of the dark photon (MeV)', yl: 'Coupling ε²' }), at = l => x => { const t = Math.max(0, Math.min(l.length - 1.001, (x - 150) / 2)), i = Math.floor(t); return l[i] + (l[i + 1] - l[i]) * (t - i); };
+  A.clip(g => { g.fillStyle = 'rgba(31,95,168,.13)'; g.beginPath(); g.moveTo(A.X(150), A.Y(2e-5)); for (let x = 150; x <= 210; x++) g.lineTo(A.X(x), A.Y(at(d.lim)(x))); g.lineTo(A.X(210), A.Y(2e-5)); g.fill(); }); A.curve(() => 6e-7, 'rgba(21,33,29,.55)', 150, 210, [6, 5]); A.text('earlier searches end about here', A.X(151), A.Y(6e-7) - 10, '#4d5d56'); A.curve(at(d.lim), PC.bg); A.text('excluded by you', A.X(151), A.Y(9e-6), PC.bg); if (d.z >= 3) A.pts([[d.mz * 1000, d.ez, d.sz]], PC.fit); }
 export const energyFor = mu => { const rs = rsOfMu(mu), m = 0.938272; return (rs * rs - 2 * m * m) / (2 * m) - m; };
-void Tfo;
+

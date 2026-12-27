@@ -1,6 +1,6 @@
 // Grand goals: the long questions a campaign can answer. Reaching one of them wins the game.
-import { P, BEAMS, SECRET } from './phys/data.js';
-import { Tfo } from './phys/ions.js';
+import { P, BEAMS, SECRET, beamName } from './phys/data.js';
+import { Tcross } from './phys/ions.js';
 const mine = (s, id) => s.mine[id], par = (s, id, k) => s.mine[id]?.par[k];
 const pc = r => r >= 0.01 ? (r * 100).toFixed(1) + ' %' : (r * 100).toPrecision(2) + ' %';
 const TABLE = () => Object.values(P).filter(X => !X.ion && !X.secret && !X.hot);
@@ -12,7 +12,7 @@ export const shape = d => 2.9 * Math.exp(-0.5 * (d / 0.03) ** 2) - 0.75 * Math.e
 /* Where does the fluctuation scan put the critical endpoint? */
 export function fitScan(scan) {
   const pts = (scan || []).map(q => [q.mu, q.v, q.e]).sort((a, b) => a[0] - b[0]); if (pts.length < 3) return { n: pts.length, sig: 0 }; const flat = lsq(pts); let best = null; const C = []; for (let m = 0.2; m <= 0.8; m += 0.002) { const r = lsq(pts, x => shape(x - m)); if (r.p[2] < 0.2) { C.push([m, flat.c2]); continue; } C.push([m, r.c2]); if (!best || r.c2 < best.c2) best = { ...r, m }; } if (!best) return { n: pts.length, sig: 0, flat };
-  let a = best.m, b = best.m; for (const [m, c] of C) if (c < best.c2 + 1) { a = Math.min(a, m); b = Math.max(b, m); } const e = Math.hypot(Math.max(0.002, (b - a) / 2), 0.004), left = pts.some(p => p[0] < best.m - 0.02 && p[0] > best.m - 0.13), right = pts.some(p => p[0] > best.m + 0.02 && p[0] < best.m + 0.13); return { n: pts.length, sig: Math.sqrt(Math.max(0, flat.c2 - best.c2)), m: best.m, e, p: best.p, flat, left, right, T: Tfo(best.m) + 0.006 };
+  let a = best.m, b = best.m; for (const [m, c] of C) if (c < best.c2 + 1) { a = Math.min(a, m); b = Math.max(b, m); } const e = Math.hypot(Math.max(0.002, (b - a) / 2), 0.004), left = pts.some(p => p[0] < best.m - 0.02 && p[0] > best.m - 0.13), right = pts.some(p => p[0] > best.m + 0.02 && p[0] < best.m + 0.13); return { n: pts.length, sig: Math.sqrt(Math.max(0, flat.c2 - best.c2)), m: best.m, e, p: best.p, flat, left, right, T: Tcross(best.m) };
 }
 const span = s => { const m = (s.scan || []).map(q => q.mu); return m.length ? Math.max(...m) - Math.min(...m) : 0; };
 export const QUESTS = [
@@ -26,15 +26,15 @@ export const QUESTS = [
       { t: 'See the dip and peak with 5 σ', n: 5, u: ' σ', v: s => Math.min(99, +fitScan(s.scan).sig.toFixed(1)) },
       { t: 'Pin the position to 15 MeV with measurements on both sides, then claim it', n: 1, v: s => s.won?.cep ? 1 : 0, claim: true },
     ] },
-  { id: 'glue', name: 'Discover the glueball', field: 'Hadron physics', beams: ['p', 'pi', 'K'], short: 'Find a particle made of force alone',
-    text: 'Gluons carry the strong charge themselves, so they should stick together without any quarks. Lattice calculations put the lightest glueball between 1.6 and 1.85 GeV with spin 0. It hides among ordinary mesons in ππ and KK.',
-    how: 'Run a forward spectrometer with a RICH in a proton or pion beam and look above the f₂(1270) and f₂′(1525). A glueball decays to pions and kaons alike and, having no charges inside, is not made by photons.',
+  { id: 'glue', name: 'Make the case for the glueball', field: 'Hadron physics', beams: ['p', 'pi', 'K'], short: 'Find a particle made of force alone',
+    text: 'Gluons carry the strong charge themselves, so they should stick together without any quarks. Lattice calculations put the lightest one near 1.7 GeV with spin 0. The f₀(1710) fits best, but it sits among ordinary mesons and mixes with them, so nobody has settled the case.',
+    how: 'Run a forward spectrometer with a RICH in a proton beam of 100 GeV or more and look in K⁺K⁻ above the f₂′(1525): collisions full of gluons make it best. A glueball has no charges inside, so photons hardly make it.',
     steps: [
-      { t: 'Observe a new state between 1.6 and 1.85 GeV', n: 1, v: s => mine(s, 'G0')?.obs ? 1 : 0 },
-      { t: 'Measure its width to 25 %', best: 0.25, r: s => par(s, 'G0', 'width')?.rel },
+      { t: 'Observe the f₀(1710)', n: 1, v: s => mine(s, 'G0')?.obs ? 1 : 0 },
+      { t: 'Measure its width to 40 %', best: 0.4, r: s => par(s, 'G0', 'width')?.rel },
       { t: 'Show that its spin is 0', n: 1, v: s => par(s, 'G0', 'spin') ? 1 : 0 },
-      { t: 'Compare ππ and KK in one data set: it must not care about flavour', n: 1, v: s => par(s, 'G0', 'br') ? 1 : 0 },
-      { t: 'Show with a photon beam of 5 GeV or more that photons do not make it', n: 1, v: s => s.nogamma ? 1 : 0, act: 'photons' },
+      { t: 'Observe its neighbour f₂′(1525), an ordinary meson made of strange quarks, to compare with', n: 1, v: s => mine(s, 'f2p')?.obs ? 1 : 0 },
+      { t: 'Show with a photon beam of 5 GeV or more that photons hardly make it', n: 1, v: s => s.nogamma ? 1 : 0, act: 'photons' },
     ] },
   { id: 'stars', name: 'Explain what neutron stars are made of', field: 'Heavy ions', beams: ['Ag', 'Au', 'Pb'], short: 'Strange nuclei and the stiffness of dense matter',
     text: 'The core of a neutron star is so dense that hyperons should appear, yet the heaviest stars need matter stiffer than hyperons seem to allow. The answer lies in how a Λ is bound to nucleons and in how hard dense matter pushes back.',
@@ -47,14 +47,15 @@ export const QUESTS = [
       { t: 'Measure the directed flow of protons in two energy ranges to 8 %', n: 2, v: s => [0, 1, 2].filter(r => hotOf(s, r, 'v1').some(p => p.rel < 0.08)).length },
       { t: 'Observe the doubly strange Ξ⁻', n: 1, v: s => mine(s, 'Xi')?.obs ? 1 : 0 },
     ] },
-  { id: 'dark', name: 'Shine light on the dark sector', field: 'New physics', beams: ['g', 'p'], short: 'Discover the dark photon',
-    text: 'Most matter in the universe is dark. If it has a force of its own, the carrier may mix with the photon and show up as a needle-thin line in the mass of electron pairs. The mass is unknown, somewhere between 150 and 450 MeV.',
-    how: 'Light trackers, a strong field, excellent electron identification and very many photons on hydrogen.',
+  { id: 'dark', name: 'Settle the dark photon', field: 'New physics', beams: ['p', 'g'], short: 'Find a new force, or rule it out',
+    text: 'Most matter in the universe is dark. If it has a force of its own, the carrier may mix with the photon and show up as a needle-thin line in the mass of electron pairs. Many experiments have looked and found nothing. Between 150 and 210 MeV they leave the most room. Whether the line exists is open here too: ruling it out counts as much as finding it.',
+    how: 'Light trackers, a strong field, excellent electron identification and as many protons on hydrogen as the detector takes, with the electron-pair trigger. Apply for ω in e⁺e⁻: the search uses the same data.',
     steps: [
-      { t: 'Observe the line in e⁺e⁻', n: 1, v: s => mine(s, 'Ax')?.obs ? 1 : 0 },
-      { t: 'Measure its mass to 0.1 %', best: 1e-3, r: s => par(s, 'Ax', 'mass')?.rel },
-      { t: 'Show that it has spin 1', n: 1, v: s => par(s, 'Ax', 'spin') ? 1 : 0 },
-      { t: 'Confirm it at 5 σ with a second kind of beam', n: 2, v: s => new Set(s.book.filter(e => e.pid === 'Ax' && e.sig >= 5).map(e => s.runs.find(r => r.id === e.run)?.prop.beam)).size },
+      { t: 'Prove that you see thin lines: a paper on ω or φ in e⁺e⁻', n: 1, v: s => s.papers.some(p => ['omega', 'phi'].includes(p.pid) && p.ch.includes('ee')) ? 1 : 0 },
+      { t: 'Search your e⁺e⁻ data once and set a limit on the coupling ε²', n: 1, v: s => s.dark || mine(s, 'Ax')?.obs ? 1 : 0, act: 'dark' },
+      { t: 'Push the limit below 1·10⁻⁶', n: 1, v: s => mine(s, 'Ax')?.obs || s.dark?.best < 1e-6 ? 1 : 0 },
+      { t: 'Reach 5·10⁻⁷, where the best searches so far end', n: 1, v: s => mine(s, 'Ax')?.obs || s.dark?.best < 5e-7 ? 1 : 0 },
+      { t: 'Settle it: a line at 5 σ, or nothing above 1.5·10⁻⁷ anywhere between 150 and 210 MeV', n: 1, v: s => mine(s, 'Ax')?.obs || s.dark?.worst < 1.5e-7 ? 1 : 0 },
     ] },
   { id: 'table', name: 'Complete the table', field: 'Everything', beams: ['g', 'K'], short: 'Observe every particle yourself',
     text: 'From the pion of 1947 to the upsilon of 1977, thirty years of discoveries by a hundred groups. You have one hall. See them all, and measure what makes them different.',
@@ -69,5 +70,5 @@ QUESTS[4].steps[0].n = TABLE().length;
 export const questOf = id => QUESTS.find(q => q.id === id);
 export const stepState = (st, s) => { if (st.best) { const r = st.r(s); return { done: r !== undefined && r <= st.best, f: r === undefined ? 0 : Math.min(1, st.best / r), txt: r === undefined ? 'open' : `now ${pc(r)}` }; } const v = st.v(s), f = Math.min(1, v / st.n); return { done: v >= st.n, f, txt: st.n === 1 ? (v ? 'done' : 'open') : `${v} of ${st.n}${st.u || ''}` }; };
 export const questState = (q, s) => { const st = q.steps.map(x => stepState(x, s)); return { steps: st, done: st.every(x => x.done), f: st.reduce((a, x) => a + x.f, 0) / st.length, n: st.filter(x => x.done).length }; };
-export const beamsText = q => q.beams.map(b => BEAMS[b].name.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1');
+export const beamsText = q => q.beams.map(b => beamName(b)).join(', ').replace(/, ([^,]*)$/, ' and $1');
 export const endpointOK = f => Math.abs(f.m - SECRET.mu) < Math.max(0.02, 3 * f.e);

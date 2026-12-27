@@ -2,7 +2,7 @@
 import { C, M, SP, SPM, SPZ, NS, P, XS, xsec, sigInel, BEAMS, TARGETS, CH, rsOf } from './data.js';
 import { RNG, hash, Phi, clamp, relBW } from './math.js';
 import { DET, ECAL, ecalRes, ecalPos } from './detectors.js';
-import { buildSetup, transport, fitTrack } from './transport.js';
+import { buildSetup, transport, fitTrack, bethe } from './transport.js';
 
 import { genIon, initIon, meanY, isIon, npart } from './ions.js';
 export { buildSetup };
@@ -84,6 +84,7 @@ const nCh = (beam, rs) => { const s = rs * rs * (beam === 'p' ? 1 : 1.25); let n
 export const nKm = (b, rs) => { const t = { p: 2.87, pi: 1.93, K: 1.6, g: 1.93 }[b]; const k = rs > t ? (b === 'g' ? 0.12 : 0.29) * Math.pow(1 - t / rs, b === 'p' ? 3 : 2.5) : 0; return b === 'K' ? k + 0.45 : k; };
 export const nPbar = (b, rs) => { const t = b === 'p' ? 3.75 : 2.82; return rs > t ? (b === 'g' ? 0.05 : 0.14) * Math.pow(1 - t / rs, 4.5) : 0; };
 const ASSOC = { K0s: ['K'], Kst: ['K'], Lam: ['K'], Sig0: ['K'], S1385: ['K'], L1520: ['K'], Xi: ['K', 'K'], Om: ['K', 'K', 'K'], D0: ['D'], Dp: ['D'], Lc: ['D'] };
+const chargeOf = id => { const d = CH[Object.keys(P[id].modes)[0]]?.d || []; let q = 0; for (const s of d) q += s.endsWith('+') ? (s.startsWith('h') ? 2 : 1) : s.endsWith('-') ? -1 : 0; return q; };
 export function genEvent(run, rng, id, force) { // id: signal state or null; force: species pair to add
   if (run.ion) { const m = !id ? 0 : id === 'DY' || id === 'RAD' ? run._dyM : sampleMass(id, THR[Object.keys(P[id].modes)[0]] || 0, rng); return genIon(run, rng, id, force, mk, m); }
   const b = run.beam, B = BEAMS[b]; let Eb, rs, tries = 0;
@@ -91,7 +92,7 @@ export function genEvent(run, rng, id, force) { // id: signal state or null; for
   else { Eb = run.E + B.m; rs = run.rs; }
   const pb = Math.sqrt(Math.max(0, Eb * Eb - B.m * B.m));
   const L = [], add = (m, sp, q, lead) => { const o = sp === 'X' || sp === 'inv' || sp === 'n' || sp === 'pi0' ? { sp, m, q, code: sp === 'n' ? 4 : 5 } : mk(sp, q); o.m = m; o.lead = lead || 0; L.push(o); return o; };
-  let X = null, mX = 0, thr = 0;
+  let X = null, mX = 0, thr = 0; const TA = TARGETS[run.target].A, Q0 = B.q + (TA < 2 || rng.u() < 0.44 ? 1 : 0);
   const bar = id && P[id].baryon && id !== 'Lc' && id !== 'Xi' && id !== 'Om';
   if (id) { const d = Object.keys(P[id].modes)[0]; thr = THR[d] || 0; mX = id === 'DY' ? run._dyM : sampleMass(id, thr, rng); var bs = b === 'p' ? (rng.u() < 0.5 ? 1 : -1) : b === 'K' ? (rng.u() < 0.45 ? 0.8 : -1) : -1; X = add(mX, 'X', 0, bar ? bs : id === 'Xi' || id === 'Om' ? (b === 'K' ? 0.7 : 0) : 0); X.id = id; }
   // baryons
@@ -104,11 +105,14 @@ export function genEvent(run, rng, id, force) { // id: signal state or null; for
   if (force === 'K') { add(M.K, 'K', -1).fc = 1; add(M.K, 'K', 1); } else if (force === 'p') { add(mN, 'p', -1).fc = 1; add(mN, 'p', 1); }
   else if (!exclusive) { if (rng.u() < nKm(b, rs) - (b === 'K' ? 0.45 : 0)) { add(M.K, 'K', -1); add(M.K, 'K', 1); } if (rng.u() < nPbar(b, rs)) { add(mN, 'p', -1); add(mN, 'p', 1); } }
   const fA = 1 + 0.06 * (Math.cbrt(TARGETS[run.target].A) - 1);
-  if (!exclusive) { let nPi = rng.pois(Math.max(0.3, 1.5 * (nCh(b, rs) * fA - (b === 'p' ? 1.3 : 0.9)) * (id ? 0.75 : 1))); if (!id && nPi === 0 && L.length < 3) nPi = 1; let q = 0;
+  if (!exclusive) { let nPi = rng.pois(Math.max(0.3, 1.5 * (nCh(b, rs) * fA - (b === 'p' ? 1.3 : 0.9)) * (id ? 0.75 : 1))); if (!id && nPi === 0 && L.length < 3) nPi = 1; let q = -Q0; for (const o of L) q += o.sp === 'X' ? chargeOf(id) : o.sp === 'inv' ? 0 : o.q;
     for (let i = 0; i < nPi; i++) { const u = rng.u(); if (u < 0.35) add(M.pi0, 'pi0', 0); else { const s = q > 0 ? -1 : q < 0 ? 1 : rng.u() < 0.5 ? 1 : -1; q += s; add(mPi, 'pi', s); } } }
   let sum = 0; for (const o of L) sum += o.m;
   while (sum > rs - 0.01) { let i = L.length - 1; while (i >= 0 && !(L[i].sp === 'pi' || L[i].sp === 'pi0' || (L[i].sp === 'p' && !L[i].lead && !L[i].fc) || (L[i].sp === 'K' && !id && !L[i].fc && !force))) i--; if (i < 0) return null; sum -= L[i].m; L.splice(i, 1); }
   if (L.length < 2) return null;
+  // the total charge is that of beam and target: exchange charge with pions first, then with nucleons
+  { let q = -Q0; for (const o of L) q += o.sp === 'X' ? chargeOf(id) : o.sp === 'inv' ? 0 : o.q; const turn = (o, sp, c) => { const n = sp === 'n' || sp === 'pi0' ? { sp, m: o.m, q: 0, code: sp === 'n' ? 4 : 5 } : mk(sp, c); for (const k of ['sp', 'q', 'code']) o[k] = n[k]; };
+    for (const o of L) { if (!q) break; if (o.fc || o.sp === 'X') continue; const s = Math.sign(q); if (o.sp === 'pi' && o.q === s) { turn(o, 'pi0', 0); o.m = M.pi0; q -= s; } else if (o.sp === 'pi0') { turn(o, 'pi', -s); o.m = mPi; q -= s; } else if (o.sp === 'p' && o.q === 1 && s > 0) { turn(o, 'n', 0); o.m = M.n; q--; } else if (o.sp === 'n' && s < 0) { turn(o, 'p', 1); o.m = mN; q++; } } for (const o of L) { if (!q) break; if (o.fc || o.sp === 'X') continue; if (o.sp === 'K' && o.q === 1 && q > 0) { turn(o, 'pi0', 0); o.sp = 'inv'; o.m = 0.4976; q--; } else if (o.sp === 'inv' && o.m < 0.5 && q < 0) { turn(o, 'K', 1); o.m = M.K; q++; } } let t = 0; for (const o of L) t += o.m; if (t > rs - 0.002) return null; }
   // momenta in the centre of mass
   const ym = Math.log(rs / 0.5), sy = Math.max(0.35, 0.62 * Math.sqrt(Math.log(rs / 1.6 + 1.2)) * Math.min(1.25, 0.55 + 0.25 * Math.log(rs))); let sx = 0, sY = 0, sz = 0;
   for (const o of L) {
@@ -128,7 +132,6 @@ export function genEvent(run, rng, id, force) { // id: signal state or null; for
 
 /* ---------- reconstruction ---------- */
 const ALT = { e: [2], mu: [2], pi: [3, 4], K: [2, 4], p: [2, 3], d: [4, 3], t: [5, 4], h3: [4, 5], h4: [5, 7] };
-const bethe = bg => { const b2 = bg * bg / (1 + bg * bg); return (8.6 + 2 * Math.min(Math.log(bg), 4) - b2) / b2; };
 function reco(S, run, part, o, rng) {
   const p = part.p0, m = part.m, beta = p / hyp(p, m);
   if (part.code === 0 || (part.code === 4 && o.ec) || (o.ec && !o.veto && part.code === 3)) { // neutral-looking cluster

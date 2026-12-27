@@ -2,6 +2,16 @@
 import { DET, ECAL, CHER, ABS, derive, ecalRes, sectorGeo, FILL } from './detectors.js';
 import { C, M } from './data.js';
 
+/* Mean energy loss, Bethe-Bloch shape with the density effect as a cap on ln βγ (constant for argon, I = 188 eV).
+   Only the shape is used: each material is normalised to its tabulated loss of a minimum-ionising particle. */
+export const bethe = bg => { const b2 = bg * bg / (1 + bg * bg); return (8.6 + 2 * Math.min(Math.log(bg), 4) - b2) / b2; };
+const MIP = bethe(3.5);
+/* Energy lost by a charged particle over `cm` of a material with minimum loss dEcm (GeV/cm). The loss climbs steeply as the
+   particle slows down, so the path is divided until no step takes more than a tenth of the kinetic energy. */
+export function energyLoss(p, m, z, dEcm, cm) {
+  if (m < 0.001) return dEcm * cm; // electrons: ionisation is flat, radiation is treated separately
+  const T0 = Math.hypot(p, m) - m; let T = T0, x = cm; for (let i = 0; i < 60 && x > 0; i++) { const q = Math.sqrt(T * (T + 2 * m)), s = dEcm * z * z * bethe(Math.max(0.04, q / m)) / MIP, d = Math.min(x, 0.1 * T / s); T -= s * d; x -= d; if (T < 0.02 * m) return T0; } return T0 - T;
+}
 const rot = it => { // R = Ry(yaw) Rx(pitch), columns are the local axes in hall coordinates
   const y = it.yaw || 0, p = it.pitch || 0, cy = Math.cos(y), sy = Math.sin(y), cp = Math.cos(p), sp = Math.sin(p);
   return [cy, 0, -sy, sy * sp, cp, cy * sp, sy * cp, -sp, cy * cp]; // x̂ (0-2), ŷ (3-5), ẑ (6-8)
@@ -137,14 +147,14 @@ export function transport(S, rng, part, path) {
       else if (v.k === 1) { if (rng.u() < live) { o.tof.push(sHere, v.d.st); if (!o.ghost) { o.sc++; o.veto = true; } } }
       else if (v.k === 5 || v.k === 6) { if (rng.u() < live && !o.ghost) o.ch.push({ n: v.d.nref, npe: v.d.npe * Math.min(1.6, frac), sth: v.k === 6 ? v.d.sth : 0 }); }
       else if (v.k === 7) { if (rng.u() < live && !o.ghost) o.trd = v.d.n; }
-      else if (v.k === 3) { if (!o.ghost && rng.u() < live) { let E; if (code === 1) E = p; else { const dep = v.dEcm * len * 100; E = code === 3 && rng.u() < 1 - Math.exp(-v.lam * frac) ? (o.E0 - (m > 0.9 ? m : 0)) * (0.15 + 0.6 * rng.u()) : dep; } o.ec = { v, E, x: x + dx * bt, y: y + dy * bt, z: z + dz * bt }; } if (code === 1) { alive = false; ds = bt + 0.05; break; } }
+      else if (v.k === 3) { if (!o.ghost && rng.u() < live) { let E; if (code === 1) E = p; else { const dep = energyLoss(p, m, q, v.dEcm, len * 100); E = code === 3 && rng.u() < 1 - Math.exp(-v.lam * frac) ? (o.E0 - (m > 0.9 ? m : 0)) * (0.15 + 0.6 * rng.u()) : dep; } o.ec = { v, E, x: x + dx * bt, y: y + dy * bt, z: z + dz * bt }; } if (code === 1) { alive = false; ds = bt + 0.05; break; } }
       else if (v.k === 4 && !o.ghost && rng.u() < live) o.hc = true;
-      if (v.k === 8 && (code === 2 || code === 3)) { const Eloss = v.dEcm * len * 100, EE = Math.hypot(p, m) - m; if (EE > Eloss + 0.05) { if (rng.u() < live) { o.mu = true; } if (code === 3) o.muT *= Math.exp(-v.lam * frac); } alive = false; ds = bt + (o.mu ? v.d.T : 0.2); break; }
+      if (v.k === 8 && (code === 2 || code === 3)) { const Eloss = energyLoss(p, m, q, v.dEcm, len * 100), EE = Math.hypot(p, m) - m; if (EE > Eloss + 0.05) { if (rng.u() < live) { o.mu = true; } if (code === 3) o.muT *= Math.exp(-v.lam * frac); } alive = false; ds = bt + (o.mu ? v.d.T : 0.2); break; }
       // material effects
       const X = v.X0 * frac; if (X > 0) { o.ms.push(sHere); o.mx.push(X); if (code === 1 && X > 0.02) o.brem = (o.brem || 0) + X; }
       if (code === 1 && v.k === 9) { if (X > 3) { alive = false; ds = bt; break; } }
       if (code === 3 && v.lam > 0) { const l = v.lam * frac; o.muT *= Math.exp(-l); if (!o.ghost && rng.u() < 1 - Math.exp(-l)) { o.ghost = true; if (!o.sd) o.sd = sHere; if (!S.mu) { alive = false; ds = bt; break; } } }
-      if (v.dEcm) { const E = Math.hypot(p, m) - v.dEcm * len * 100; if (E <= m * 1.02) { alive = false; ds = bt + len; break; } p = Math.sqrt(E * E - m * m); if (code === 2) o.eloss = (o.eloss || 0) + v.dEcm * len * 100; }
+      if (v.dEcm) { const dE = energyLoss(p, m, q, v.dEcm, len * 100), E = Math.hypot(p, m) - dE; if (E <= m * 1.02) { alive = false; ds = bt + len; break; } p = Math.sqrt(E * E - m * m); if (code === 2) o.eloss = (o.eloss || 0) + dE; }
     }
     // advance
     if (B && alive) {
