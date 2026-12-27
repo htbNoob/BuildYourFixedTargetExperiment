@@ -86,8 +86,10 @@ export const P = {
 };
 /* Properties of the hot zone, one entry per colliding system and energy range. */
 export const HOTPAR = { kin: ['tkin', 'beta', 'npi'], flow: ['v1', 'v2'], rad: ['trad'], fluc: ['kurt'] };
-export const SECRET = { mu: 0.55, T: 0.126, eps2: 4e-7, ax: true }; // critical endpoint and dark photon coupling, see setSecret
+export const SECRET = { mu: 0.55, T: 0.126, eps2: 4e-7, ax: true, s300: 140 }; // critical endpoint and dark photon coupling, see setSecret
 { const R = [['1–2 A GeV', 50, 'dense'], ['2–15 A GeV', 80, 'very dense'], ['15–158 A GeV', 110, 'hot']]; for (const n of ['Ag', 'Au', 'Pb']) R.forEach(([e, b, w], i) => { P['hot' + n + i] = { name: `${n}+${n} ${e}`, full: `${w} matter`, q: 'nuclear matter at several times normal density', m: 0, w: 0, J: '', lam: 0, base: b, tier: 0, ion: true, hot: true, sys: n, reg: i, modes: { kin: 1, flow: 1, fluc: 1, rad: 1 }, predict: ['50–80 MeV', '80–120 MeV', '100–210 MeV'][i] }; }); }
+/* Reactions inside stars, measured backwards by breaking up fast nuclei, see astro.js. rk: the quantity a paper quotes */
+for (const [id, beam, name, full, b, rk, predict] of [['capB8', 'B8', '⁷Be(p,γ)⁸B', 'proton capture on beryllium-7', 60, 's17', 'S₁₇(0) between 18 and 23 eV b'], ['capC15', 'C15', '¹⁴C(n,γ)¹⁵C', 'neutron capture on carbon-14', 75, 'macs', '4 to 12 µb at 30 keV'], ['capO16', 'O16', '¹²C(α,γ)¹⁶O', 'helium capture on carbon-12', 220, 's300', 'S(300 keV) between 80 and 220 keV b']]) P[id] = { name, full, q: 'a reaction, not a particle', m: 0, w: 0, J: '', lam: 0, base: b, tier: 0, ion: true, hot: true, star: true, sys: beam, reg: -1, rk, modes: { brk: 1 }, predict };
 for (const k in P) P[k].id = k;
 // lepton-pair continuum (Drell-Yan, Bethe-Heitler), background only
 Object.defineProperty(P, 'DY', { enumerable: false, value: { id: 'DY', name: 'continuum', m: 2, w: 0, J: '1', lam: 0.9, base: 0, hidden: true, modes: { ee: 1, mumu: 1 } } });
@@ -139,6 +141,12 @@ export const BEAMS = {
     note: 'Up to 400 nucleons collide at once. Hundreds of tracks per event, matter at three times nuclear density.' },
   Pb: { id: 'Pb', name: 'Lead ions', sym: 'Pb', ion: true, A: 208, Z: 82, m: M.p, q: 82, eMin: 0.6, eMax: [1.1, 11, 11, 40, 158], iMin: 4, iMax: [6.7, 7.7, 8, 8, 8], unit: 'ions/s', level: 0,
     note: 'The heaviest beam. At full energy a central collision makes more than a thousand particles.' },
+  B8: { id: 'B8', name: 'Boron-8 (radioactive)', sym: '⁸B', rib: true, A: 8, Z: 5, m: M.p, q: 5, eMin: 0.15, eMax: [0.35, 0.6, 1, 1, 1], iMin: 3, iMax: [4.3, 4.7, 5, 5.3, 5.6], unit: 'ions/s', level: 0,
+    note: 'Lives 0.77 s. Made from carbon in flight, sorted by a fragment separator and sent to you at half the speed of light. On lead it breaks up into ⁷Be and a proton.' },
+  C15: { id: 'C15', name: 'Carbon-15 (radioactive)', sym: '¹⁵C', rib: true, A: 15, Z: 6, m: M.p, q: 6, eMin: 0.15, eMax: [0.6, 0.6, 1, 1, 1], iMin: 3, iMax: [4.3, 4.7, 5, 5.3, 5.6], unit: 'ions/s', level: 0,
+    note: 'Lives 2.4 s. One neutron orbits far outside a ¹⁴C core. On lead it breaks up into ¹⁴C and a neutron, which only a neutron wall sees.' },
+  O16: { id: 'O16', name: 'Oxygen-16', sym: '¹⁶O', rib: true, A: 16, Z: 8, m: M.p, q: 8, eMin: 0.3, eMax: [0, 0.6, 1, 1, 1], iMin: 4, iMax: [0, 6, 6.5, 7, 7.3], unit: 'ions/s', level: 1,
+    note: 'Stable, so there is plenty of it. It rarely breaks up into carbon and helium, and both fly on exactly like the beam: a hole in the detectors loses them, no hole drowns them.' },
 };
 export const beamName = b => BEAMS[b].name[0].toLowerCase() + BEAMS[b].name.slice(1); // for use inside a sentence
 // rho g/cm3, lam interaction length cm (inelastic), X0 cm, A
@@ -150,7 +158,7 @@ export const TARGETS = {
   W: { name: 'Tungsten', A: 183.8, rho: 19.3, X0: 0.35, lam: 9.95, tMin: 0.005, tMax: 8, costDay: 0, cost: 8, note: 'Highest hard-process rate per centimetre, hopeless for photons.' },
   Ag: { name: 'Silver', A: 107.9, rho: 10.49, X0: 0.854, lam: 15.7, tMin: 0.002, tMax: 3, costDay: 0, cost: 4, foil: true, note: 'Foils for ion beams. Matching beam and target makes a symmetric system, which the hot-matter goals need.' },
   Au: { name: 'Gold', A: 197, rho: 19.32, X0: 0.334, lam: 10.2, tMin: 0.002, tMax: 2, costDay: 0, cost: 11, foil: true, note: 'Thin gold foils in a row. One per cent interaction probability is typical with a gold beam: thicker targets convert photons.' },
-  Pb: { name: 'Lead', A: 207.2, rho: 11.35, X0: 0.561, lam: 18.3, tMin: 0.002, tMax: 4, costDay: 0, cost: 3, foil: true, note: 'Foils for the lead beam.' },
+  Pb: { name: 'Lead', A: 207.2, rho: 11.35, X0: 0.561, lam: 18.3, tMin: 0.002, tMax: 4, costDay: 0, cost: 3, foil: true, note: 'Foils for the lead beam. Its 82 protons also make it the best breakup target: the electric field is the tool.' },
 };
 
 /* Final states. d: daughters as hypotheses, sub: composite built first, range GeV, bin default MeV */
@@ -183,10 +191,11 @@ export const CH = {
   flow: { label: 'Collective flow', d: ['x'], hot: true, ion: true, range: [0, 1], bin: 40, need: 'Charged-particle tracking with timing all around the beam.' },
   fluc: { label: 'Net-proton fluctuations', d: ['x'], hot: true, ion: true, range: [0, 1], bin: 40, need: 'Large acceptance for identified protons around the centre-of-mass rapidity and many millions of central collisions.' },
   rad: { label: 'e⁺e⁻ excess', d: ['e+', 'e-'], hot: true, ion: true, range: [0, 1], bin: 40, need: 'Electron pairs: a RICH or TRD that ignores hadrons, tracking and a magnet.' },
+  brk: { label: 'Breakup on lead', d: ['x'], hot: true, star: true, ion: true, range: [0, 1], bin: 40, need: 'Trackers before and behind a dipole and a timing wall for the charged pieces. If one piece is a neutron, a neutron wall straight ahead.' },
 };
 for (const k in CH) CH[k].id = k;
 export const LEVELS = [
-  { pts: 0, name: 'Test beam user', text: 'Photons to 2.5 GeV, protons to 4 GeV, ion beams at 1 to 2 A GeV' },
+  { pts: 0, name: 'Test beam user', text: 'Photons to 2.5 GeV, protons to 4 GeV, ion beams at 1 to 2 A GeV, radioactive beams' },
   { pts: 150, name: 'Principal investigator', text: 'Protons to 30 GeV, π⁻ beam to 20 GeV, ions to 11 A GeV' },
   { pts: 600, name: 'Spokesperson', text: 'Separated K⁻ beam, photons to 12 GeV' },
   { pts: 1500, name: 'Collaboration leader', text: 'Protons to 120 GeV, π⁻ to 100 GeV, ions to 40 A GeV' },
@@ -208,7 +217,7 @@ export function setSecret(seed) {
   const r = n => { let x = Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); };
   P.Ax.m = Math.round((0.15 + 0.055 * r(1)) * 1e5) / 1e5; SECRET.eps2 = (3 + 3 * r(2)) * 1e-7; SECRET.ax = r(6) < 0.5; // whether it exists is open in nature, so it is open here
   P.G0.m = Math.round((1.705 + 0.045 * r(3)) * 1e4) / 1e4; P.G0.w = Math.round((0.135 + 0.028 * r(4)) * 1e4) / 1e4;
-  SECRET.mu = Math.round((0.53 + 0.05 * r(5)) * 1e3) / 1e3; SECRET.T = 0.1565 * (1 - 0.0158 * (SECRET.mu / 0.1565) ** 2);
+  SECRET.s300 = Math.round(120 + 40 * r(7)); SECRET.mu = Math.round((0.53 + 0.05 * r(5)) * 1e3) / 1e3; SECRET.T = 0.1565 * (1 - 0.0158 * (SECRET.mu / 0.1565) ** 2);
 }
 // f0(1710): as strong in K+K- as the f2'(1525) next to it, as seen in central production at 450 GeV
 Object.assign(XS.p, { f2: [3.1, 2.4, 3.15], f2p: [0.35, 2.9, 3.4], G0: [1.1, 3, 3.6] }); Object.assign(XS.pi, { f2: [4.2, 1.6, 2.22], f2p: [0.28, 2.4, 2.46], G0: [0.65, 2.4, 2.65] }); Object.assign(XS.K, { f2: [2.2, 1.6, 2.7], f2p: [0.9, 1.6, 2.95], G0: [0.25, 2, 3.1] }); Object.assign(XS.g, { f2: [2.2e-3, 0.8, 2.22], f2p: [2.5e-4, 0.8, 2.46], G0: [1.2e-5, 0.8, 2.66] });

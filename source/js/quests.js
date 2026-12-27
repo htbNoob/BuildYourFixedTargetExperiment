@@ -47,6 +47,16 @@ export const QUESTS = [
       { t: 'Measure the directed flow of protons in two energy ranges to 8 %', n: 2, v: s => [0, 1, 2].filter(r => hotOf(s, r, 'v1').some(p => p.rel < 0.08)).length },
       { t: 'Observe the doubly strange Ξ⁻', n: 1, v: s => mine(s, 'Xi')?.obs ? 1 : 0 },
     ] },
+  { id: 'burn', name: 'Measure how stars burn', field: 'Nuclear astrophysics', beams: ['B8', 'C15', 'O16'], short: 'Run the reactions of the stars backwards',
+    text: 'Stars live from reactions so slow that a laboratory would wait for years to see one. The trick: send the finished nucleus past lead at half the speed of light. One photon of the electric field breaks it up again, and the breakup tells how often the pieces would have fused in a star.',
+    how: 'Radioactive beams from a fragment separator, a thin lead target, a dipole spectrometer for the charged pieces and a deep neutron wall behind the magnet. The relative energy of the two pieces is the temperature scale of the star.',
+    steps: [
+      { t: 'Study the reaction that makes the solar neutrinos, ⁷Be(p,γ)⁸B', n: 1, v: s => mine(s, 'capB8')?.obs ? 1 : 0 },
+      { t: 'Measure its S-factor to 9 %', best: 0.09, r: s => par(s, 'capB8', 's17')?.rel },
+      { t: 'Catch the neutrons: measure ¹⁴C(n,γ)¹⁵C to 10 %', best: 0.1, r: s => par(s, 'capC15', 'macs')?.rel },
+      { t: 'See the breakup of oxygen into carbon and helium', n: 1, v: s => mine(s, 'capO16')?.obs ? 1 : 0 },
+      { t: 'Measure ¹²C(α,γ)¹⁶O at 300 keV to 20 %, the number that decides how massive stars end', best: 0.2, r: s => par(s, 'capO16', 's300')?.rel },
+    ] },
   { id: 'dark', name: 'Settle the dark photon', field: 'New physics', beams: ['p', 'g'], short: 'Find a new force, or rule it out',
     text: 'Most matter in the universe is dark. If it has a force of its own, the carrier may mix with the photon and show up as a needle-thin line in the mass of electron pairs. Many experiments have looked and found nothing. Between 150 and 210 MeV they leave the most room. Whether the line exists is open here too: ruling it out counts as much as finding it.',
     how: 'Light trackers, a strong field, excellent electron identification and as many protons on hydrogen as the detector takes, with the electron-pair trigger. Apply for ω in e⁺e⁻: the search uses the same data.',
@@ -66,7 +76,7 @@ export const QUESTS = [
       { t: 'Measure ten masses to 0.02 % or better', n: 10, v: s => TABLE().filter(X => par(s, X.id, 'mass')?.rel < 2e-4).length },
     ] },
 ];
-QUESTS[4].steps[0].n = TABLE().length;
+QUESTS.find(q => q.id === 'table').steps[0].n = TABLE().length;
 export const questOf = id => QUESTS.find(q => q.id === id);
 export const stepState = (st, s) => { if (st.best) { const r = st.r(s); return { done: r !== undefined && r <= st.best, f: r === undefined ? 0 : Math.min(1, st.best / r), txt: r === undefined ? 'open' : `now ${pc(r)}` }; } const v = st.v(s), f = Math.min(1, v / st.n); return { done: v >= st.n, f, txt: st.n === 1 ? (v ? 'done' : 'open') : `${v} of ${st.n}${st.u || ''}` }; };
 export const questState = (q, s) => { const st = q.steps.map(x => stepState(x, s)); return { steps: st, done: st.every(x => x.done), f: st.reduce((a, x) => a + x.f, 0) / st.length, n: st.filter(x => x.done).length }; };

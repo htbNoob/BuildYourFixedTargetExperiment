@@ -31,9 +31,9 @@ export function buildSetup(items, cover = {}, opt = {}) {
       if (it.type === 'toroid') { v.t1 = Math.tan(it.a1 * Math.PI / 180); v.c1 = Math.cos(it.a1 * Math.PI / 180); v.c2 = Math.cos(it.a2 * Math.PI / 180); v.cone = true; mags.push({ tor: true, v, c: v.c, B: it.B * field, r0: g.sr * g.st }); } }
     else { v.hw = it.w / 2; v.hh = it.h / 2; v.ht = d.T / 2; v.hole = (it.hole || 0) / 2;
       if (it.type === 'dipole') { mags.push({ R, c: v.c, cyl: false, hw: it.w / 2, hh: it.h / 2, ht: it.l / 2, B: it.B * field, ax: 3 }); v.yoke = true; v.aw = it.w / 2; v.ah = it.h / 2; v.hw += 0.5; v.hh += 0.45; } }
-    v.k = { scint: 1, mrpc: 1, si: 2, gem: 2, dc: 2, straw: 2, tpc: 2, ecal: 3, hcal: 4, cher: 5, rich: 6, trd: 7, muon: 8, absorber: 9, solenoid: 9, dipole: 10, toroid: 11 }[it.type];
+    v.k = { scint: 1, mrpc: 1, si: 2, gem: 2, dc: 2, straw: 2, tpc: 2, ecal: 3, hcal: 4, cher: 5, rich: 6, trd: 7, muon: 8, absorber: 9, solenoid: 9, dipole: 10, toroid: 11, nwall: 12 }[it.type];
     if (v.k === 2) { v.n = d.n; v.sx = d.sx; }
-    v.dEcm = it.type === 'ecal' ? ECAL[it.mat].rho * 1.3e-3 : it.type === 'hcal' ? 8.8e-3 : it.type === 'muon' ? 11.4e-3 * it.th / (d.T * 100) : it.type === 'absorber' ? ABS[it.mat].dEdx : it.type === 'scint' ? 2e-3 : 0;
+    v.dEcm = it.type === 'ecal' ? ECAL[it.mat].rho * 1.3e-3 : it.type === 'hcal' ? 8.8e-3 : it.type === 'muon' ? 11.4e-3 * it.th / (d.T * 100) : it.type === 'absorber' ? ABS[it.mat].dEdx : it.type === 'scint' || it.type === 'nwall' ? 2e-3 : 0;
     // does the primary beam hit this volume?
     v.inBeam = false;
     { const h = isect(v, 0, 0, -30, 0, 0, 1); if (h && h[1] > h[0]) v.inBeam = v.yoke ? !throughGap(v, 0, 0, -30, 0, 0, 1, h) : true; }
@@ -135,6 +135,7 @@ export function transport(S, rng, part, path) {
       const seen = v.on >= 1 || rng.u() < v.on, live = seen && v.eff * v.d.eff * (v.ev ?? 1); // efficiency incl. rate losses
       if (!o.ghost) (o.rate || (o.rate = [])).push(v.idx);
       if (code === 4) { // neutral hadrons: may shower
+        if (v.k === 12) { const u = rng.u(), l = v.lam * frac; if (u < 1 - Math.exp(-l)) { const e = bt - Math.log(1 - u) / l * len; if (rng.u() < live) o.nw = { v, L: s + e, x: x + dx * e, y: y + dy * e, z: z + dz * e, st: v.d.st, sx: v.d.sx }; alive = false; ds = e; break; } continue; }
         if (rng.u() < 1 - Math.exp(-v.lam * frac)) { if (v.k === 3 && rng.u() < live) o.ec = { v, E: (o.E0 - m) * (0.1 + 0.7 * rng.u() ** 1.5), x: x + dx * bt, y: y + dy * bt, z: z + dz * bt, leak: 0 }; alive = false; ds = bt; break; } continue;
       }
       if (code === 0) { // photons
@@ -144,7 +145,7 @@ export function transport(S, rng, part, path) {
       // charged particles
       const beta = p / Math.hypot(p, m);
       if (v.k === 2) { const nh = Math.min(8, v.n), w = v.sx * Math.sqrt(nh / v.n) ; let k = 0; for (let i = 0; i < nh; i++) if (rng.u() < live) { o.hs.push(sHere + (i + 0.5) / nh * len); o.hw.push(w); o.hg.push(o.ghost ? 1 : 0); k++; } if (!o.ghost) { o.nreal += k * v.n / nh; o.veto = true; } if (v.d.dedx && k > nh / 2 && !o.ghost) o.dedx.push(v.d.dedx / Math.sqrt(Math.max(1, v.n * k / nh * Math.min(2, frac)))); }
-      else if (v.k === 1) { if (rng.u() < live) { o.tof.push(sHere, v.d.st); if (!o.ghost) { o.sc++; o.veto = true; } } }
+      else if (v.k === 1 || v.k === 12) { if (rng.u() < live) { o.tof.push(sHere, v.d.st); if (!o.ghost) { o.sc++; o.veto = true; } } }
       else if (v.k === 5 || v.k === 6) { if (rng.u() < live && !o.ghost) o.ch.push({ n: v.d.nref, npe: v.d.npe * Math.min(1.6, frac), sth: v.k === 6 ? v.d.sth : 0 }); }
       else if (v.k === 7) { if (rng.u() < live && !o.ghost) o.trd = v.d.n; }
       else if (v.k === 3) { if (!o.ghost && rng.u() < live) { let E; if (code === 1) E = p; else { const dep = energyLoss(p, m, q, v.dEcm, len * 100); E = code === 3 && rng.u() < 1 - Math.exp(-v.lam * frac) ? (o.E0 - (m > 0.9 ? m : 0)) * (0.15 + 0.6 * rng.u()) : dep; } o.ec = { v, E, x: x + dx * bt, y: y + dy * bt, z: z + dz * bt }; } if (code === 1) { alive = false; ds = bt + 0.05; break; } }
@@ -153,7 +154,7 @@ export function transport(S, rng, part, path) {
       // material effects
       const X = v.X0 * frac; if (X > 0) { o.ms.push(sHere); o.mx.push(X); if (code === 1 && X > 0.02) o.brem = (o.brem || 0) + X; }
       if (code === 1 && v.k === 9) { if (X > 3) { alive = false; ds = bt; break; } }
-      if (code === 3 && v.lam > 0) { const l = v.lam * frac; o.muT *= Math.exp(-l); if (!o.ghost && rng.u() < 1 - Math.exp(-l)) { o.ghost = true; if (!o.sd) o.sd = sHere; if (!S.mu) { alive = false; ds = bt; break; } } }
+      if (code === 3 && v.lam > 0) { const l = v.lam * frac * (part.nl || 1); o.muT *= Math.exp(-l); if (!o.ghost && rng.u() < 1 - Math.exp(-l)) { o.ghost = true; if (!o.sd) o.sd = sHere; if (!S.mu) { alive = false; ds = bt; break; } } }
       if (v.dEcm) { const dE = energyLoss(p, m, q, v.dEcm, len * 100), E = Math.hypot(p, m) - dE; if (E <= m * 1.02) { alive = false; ds = bt + len; break; } p = Math.sqrt(E * E - m * m); if (code === 2) o.eloss = (o.eloss || 0) + dE; }
     }
     // advance

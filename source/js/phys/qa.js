@@ -11,6 +11,7 @@ export const NC = 48; // at most this many channel groups per plot
    can: faults this technology suffers from. */
 const T = {
   scint: { ch: 'Paddle end', amp: { l: 'Time over threshold', u: 'ns', mip: 15, w: 1.7, max: 40, c: 'Minimum time over threshold' }, time: { kind: 'res', l: 'Hit time minus expected time', u: 'ns', r: 3, c: 'Time window' }, can: ['hot', 'base', 't0', 'late', 'dead', 'gain'] },
+  nwall: { ch: 'Bar end', amp: { l: 'Light per bar', u: 'MeV', mip: 10, w: 1.3, max: 40, c: 'Minimum light' }, time: { kind: 'res', l: 'Hit time minus expected time', u: 'ns', r: 3, c: 'Time window' }, can: ['hot', 'base', 't0', 'dead', 'gain'] },
   mrpc: { ch: 'Strip', amp: { l: 'Time over threshold', u: 'ns', mip: 14, w: 2.2, max: 40, c: 'Minimum time over threshold' }, time: { kind: 'res', l: 'Hit time minus expected time', u: 'ns', r: 2, c: 'Time window' }, can: ['hot', 'base', 't0', 'trip', 'dead'] },
   si: { ch: 'Strip', amp: { l: 'Cluster charge', u: 'ke⁻', mip: 23, w: 2, max: 70, c: 'Minimum cluster charge' }, can: ['hot', 'base', 'dead'] },
   gem: { ch: 'Strip', amp: { l: 'Cluster charge', u: 'ADC', mip: 420, w: 70, max: 1600, c: 'Minimum cluster charge' }, can: ['hot', 'base', 'gain', 'trip', 'dead'] },

@@ -57,6 +57,9 @@ export const DET = {
   hcal: { name: 'Hadron calorimeter', cat: 'Calorimetry', forms: ['plane'], sig: 'Q', col: 0x9c5b3e,
     text: 'Iron and scintillator. Stops hadrons, tags neutrons, and separates muons from everything else.',
     par: { w: R(0.6, 5, 2, 0.2), h: R(0.6, 4, 2, 0.2), hole: R(0, 0.6, 0.2, 0.02), th: R(3, 9, 5, 0.5), cell: R(8, 30, 20, 2) }, thLabel: 'Depth (λ)', cellLabel: 'Tower width (cm)' },
+  nwall: { name: 'Neutron wall', cat: 'Timing and trigger', forms: ['plane'], sig: 'T', col: 0xb7dfe6,
+    text: 'Crossed layers of long scintillator bars, up to three metres deep. Neutrons leave no track, but sooner or later one knocks a proton out and the flash gives place and time.',
+    par: { w: R(0.5, 3, 2.5, 0.1), h: R(0.5, 3, 2.5, 0.1), th: R(20, 300, 120, 10) }, thLabel: 'Depth (cm)' },
   cher: { name: 'Threshold Cherenkov', cat: 'Particle identification', forms: ['plane', 'barrel'], sig: 'Q', col: 0x3b6ea8, mats: CHER, matKeys: ['aero', 'c4f10', 'co2'],
     text: 'Fires only for particles faster than light in the radiator. Aerogel splits pions from kaons, gas splits electrons from pions.',
     par: { w: R(0.3, 5, 1.4, 0.1), h: R(0.3, 4, 1.2, 0.1), hole: R(0, 0.6, 0.12, 0.02), r: R(0.1, 1, 0.45, 0.01), l: R(0.2, 3, 1, 0.05), th: R(3, 400, 8, 1), cell: R(5, 30, 15, 1) }, thLabel: 'Radiator (cm)', cellLabel: 'Cell width (cm)' },
@@ -137,7 +140,7 @@ function derive1(it) {
   // radial / longitudinal thickness T
   let mat = D.mats && D.mats[it.mat];
   switch (it.type) {
-    case 'scint': o.T = it.th / 100; break;
+    case 'scint': case 'nwall': o.T = it.th / 100; break;
     case 'mrpc': o.T = 0.05; break;
     case 'si': o.T = Math.max(0.005, (lay - 1) * it.gap + 0.005); break;
     case 'gem': o.T = Math.max(0.03, (lay - 1) * it.gap + 0.03); break;
@@ -163,6 +166,7 @@ function derive1(it) {
   switch (it.type) {
     case 'scint': { const n = barrel ? Math.ceil(2 * Math.PI * it.r / it.cell) : Math.ceil(it.h / it.cell); const len = barrel ? it.l : it.w;
       o.chan = 2 * n; o.st = 0.055 * Math.sqrt(1 + (len / 2.2) ** 2) * Math.sqrt(2 / Math.min(4, it.th + 0.3)); o.price = 2 + cc * 0.00005 * 12 + o.chan * 0.42; o.X0 = it.th / 42; o.lam = it.th / 78; o.tau = 18; o.mass = cc * 1.03e-3; o.eff = 0.99; o.power = 0.004 * o.chan; o.sx = it.cell / 3.46; break; }
+    case 'nwall': { const pl = Math.max(2, Math.round(it.th / 5)); o.chan = 2 * Math.round(pl * (it.w + it.h) / 2 / 0.05); o.st = 0.15; o.sx = 0.015; o.price = 16 + vol * 9 + o.chan * 0.018; o.X0 = it.th / 42; o.lam = it.th / 78; o.tau = 20; o.eff = 0.96; o.mass = cc * 1.03e-3; o.power = 0.002 * o.chan; break; }
     case 'mrpc': { o.chan = Math.ceil((barrel ? 2 * Math.PI * it.r : it.h) / it.cell) * 2 * Math.ceil((barrel ? it.l : it.w) / 1.2); o.st = 0.055; o.price = 6 + area * 9 + o.chan * 0.06; o.X0 = 0.06; o.lam = 0.02; o.tau = 60; o.areaRate = 5e6; o.mass = area * 18; o.eff = 0.96; o.gasDay = 0.02 + area * 0.012; o.power = 0.05 * area; o.sx = 0.01; break; }
     case 'si': { o.chan = Math.round(lay * 2 * (barrel ? 2 * Math.PI * (it.r + T / 2) : it.w) / (it.cell * 1e-6) * Math.max(1, (barrel ? it.l : it.h) / 0.12)); const sa = lay * area; o.price = 14 + sa * 520 + o.chan * 0.0011 * (50 / it.cell > 1 ? 1.3 : 1); o.sx = it.cell * 1e-6 / 3.46 * 0.75; o.X0 = 0.0045 * lay; o.lam = 0.0012 * lay; o.tau = 25; o.mass = sa * 3; o.eff = 0.985; o.power = 0.05 + o.chan * 6e-6; o.n = lay; o.dedx = 0.16; o.cellArea = it.cell * 1e-6 * 0.12; break; }
     case 'gem': { o.chan = Math.round(lay * 2 * (it.w + it.h) / 0.0004 / 2); o.sx = 70e-6; o.price = 8 + lay * area * 34 + o.chan * 0.004; o.X0 = 0.006 * lay; o.lam = 0.001 * lay; o.tau = 90; o.mass = lay * area * 6; o.eff = 0.97; o.gasDay = 0.04 + 0.02 * lay * area; o.power = 0.1 + o.chan * 1e-5; o.n = lay; o.dedx = 0; o.cellArea = 0.0004 * it.h; break; }

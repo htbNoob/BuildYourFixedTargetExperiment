@@ -5,6 +5,7 @@ import { DET, ECAL, ecalRes, ecalPos } from './detectors.js';
 import { buildSetup, transport, fitTrack, bethe } from './transport.js';
 
 import { genIon, initIon, meanY, isIon, npart } from './ions.js';
+import { RX, isRib, genRib, sigmaReac } from './astro.js';
 export { buildSetup };
 const mPi = M.pi, mN = M.p;
 export const THR = { pipi: 2 * mPi, Kpi: M.K + mPi, ppip: mN + mPi, KK: 2 * M.K, Lpip: P.Lam.m + mPi, pK: mN + M.K, pipipi0: 3 * mPi, h3pi: M.h3 + mPi, h4pi: M.h4 + mPi };
@@ -87,6 +88,7 @@ const ASSOC = { K0s: ['K'], Kst: ['K'], Lam: ['K'], Sig0: ['K'], S1385: ['K'], L
 const chargeOf = id => { const d = CH[Object.keys(P[id].modes)[0]]?.d || []; let q = 0; for (const s of d) q += s.endsWith('+') ? (s.startsWith('h') ? 2 : 1) : s.endsWith('-') ? -1 : 0; return q; };
 export function genEvent(run, rng, id, force) { // id: signal state or null; force: species pair to add
   if (run.ion) { const m = !id ? 0 : id === 'DY' || id === 'RAD' ? run._dyM : sampleMass(id, THR[Object.keys(P[id].modes)[0]] || 0, rng); return genIon(run, rng, id, force, mk, m); }
+  if (run.rib) return genRib(run, rng);
   const b = run.beam, B = BEAMS[b]; let Eb, rs, tries = 0;
   if (b === 'g') { do { Eb = 0.25 * run.E * Math.pow(0.93 / 0.25, rng.u()); rs = Math.sqrt(mN * mN + 2 * Eb * mN); tries++; } while (tries < 200 && rng.u() > (id ? xsec('g', id, rs) / run._xm : sigInel('g', rs) / 0.6)); if (tries >= 200) return null; }
   else { Eb = run.E + B.m; rs = run.rs; }
@@ -221,8 +223,8 @@ export function prepRun(items, cover, run, opt = {}) {
   const S = buildSetup(items, cover, opt), T = TARGETS[run.target], ion = isIon(run.beam);
   run.rs = rsOf(run.beam, run.E); const nT = Math.min(3, run.thick / T.lam * 1); // interaction lengths (hadronic)
   let sInel; if (run.beam === 'g') { let a = 0, b = 0; for (let i = 0; i < 60; i++) { const E = 0.25 * run.E * Math.pow(0.93 / 0.25, (i + 0.5) / 60), rs = Math.sqrt(mN * mN + 2 * E * mN); a += sigInel('g', rs); b++; } sInel = a / b; } else sInel = sigInel(run.beam, run.rs);
-  if (ion) { initIon(run); S.ion = true; sInel = run.ion.sig; } else run.ion = null;
-  const alpha = ion ? 0 : run.beam === 'g' ? 0.92 : 0.71, nuc = run.thick * T.rho / T.A * 6.022e23, sA = sInel * 1e-27 * Math.pow(T.A, alpha);
+  if (ion) { initIon(run); S.ion = true; sInel = run.ion.sig; } else run.ion = null; run.rib = isRib(run.beam) ? RX[run.beam] : null; if (run.rib) sInel = sigmaReac(run.beam, run.target);
+  const alpha = ion || run.rib ? 0 : run.beam === 'g' ? 0.92 : 0.71, nuc = run.thick * T.rho / T.A * 6.022e23, sA = sInel * 1e-27 * Math.pow(T.A, alpha);
   const pInt = 1 - Math.exp(-nuc * sA); const I = Math.pow(10, run.logI), Rint = I * pInt * (run.beam === 'g' ? Math.exp(-0.4 * run.thick / T.X0) : 1);
   run._sInel = sInel; run._alpha = alpha; run._pInt = pInt; run.Rint = Rint; run.nucl = nuc;
   // pilot sample for occupancy and trigger rate
@@ -251,7 +253,7 @@ export function prepRun(items, cover, run, opt = {}) {
 export function produced(run, id, mode) {
   const X = P[id], T = TARGETS[run.target]; let s;
   if (run.ion) { if (X.hot) return { sig: 1, n: X.sys === run.beam && run.beam === run.target ? run.nInt : 0 }; const y = X.tof ? mode === 'tof' || !X.y ? X.yn : X.y : id; const k = y ? meanY(y, run.rs, run.ion.Am) : 0; return { sig: k, n: run.nInt * k * (mode && !X.tof ? X.modes[mode] || 0 : 1) }; }
-  if (X.ion) return { sig: 0, n: 0 };
+  if (X.star) return { sig: 1, n: X.sys === run.beam ? run.nInt : 0 }; if (X.ion || run.rib) return { sig: 0, n: 0 };
   if (X.tof) { const k = id === 'tK' ? nKm(run.beam, run.rs) : id === 'tp' ? nPbar(run.beam, run.rs) : Math.max(0.2, 0.6 * nPi0(run)); return { sig: run._sInel * k, n: run.nInt * k }; }
   if (run.beam === 'g') { let a = 0; run._xm = 1e-30; for (let i = 0; i < 60; i++) { const E = 0.25 * run.E * Math.pow(0.93 / 0.25, (i + 0.5) / 60), x = xsec('g', id, Math.sqrt(mN * mN + 2 * E * mN)); a += x / 60; run._xm = Math.max(run._xm, x); } s = a; } else s = id === 'pi0' ? 0 : xsec(run.beam, id, run.rs);
   if (id === 'pi0') s = run._sInel * nPi0(run); if (id === 'pi0' && run.beam === 'g') run._xm = 1;
