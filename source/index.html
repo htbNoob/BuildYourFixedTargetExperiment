@@ -3,20 +3,31 @@
 <head>
 <meta charset="utf-8">
 <title>Beamtime particle game</title>
-<meta name="claude:search" content="A 3D strategy and simulation game about running a fixed-target particle physics experiment. You buy and place detectors and superconducting magnets in a concrete target hall, wire them to readout crates, apply for beamtime, take data, fit invariant-mass spectra and publish particle properties for points and grants. Looks like a real accelerator hall with light laboratory panels. Includes heavy-ion collisions with gold, silver and lead, a phase diagram to map, hypernuclei, a glueball and a dark photon to discover. Also: detector tycoon, physics sandbox, lab simulator.">
+<meta name="claude:search" content="A 3D strategy and simulation game about running a fixed-target particle physics experiment. You buy and place detectors and superconducting magnets in a concrete target hall, wire them to readout crates, apply for beamtime, take data, fit invariant-mass spectra and publish particle properties for points and grants. Looks like a real accelerator hall with light laboratory panels. Includes heavy-ion collisions with gold, silver and lead, a phase diagram to map, hypernuclei, a glueball and a dark photon to discover. A second career runs the accelerator itself: ion source, linac, two rings, shutdowns and faults. Also: detector tycoon, physics sandbox, lab simulator.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="app" class="boot">
-  <div id="stage"><canvas id="gl" aria-label="Target hall in 3D"></canvas><div id="pins"></div></div>
+  <div id="stage"><canvas id="gl" aria-label="Target hall in 3D"></canvas><div id="pins"></div><div id="site"></div><div id="sitepins"></div></div>
 
   <header id="bar">
     <b class="brand">Beamtime</b>
     <nav id="tabs" aria-label="Sections">
       <button data-tab="hall">Hall</button><button data-tab="proposal">Proposal</button><button data-tab="analysis">Analysis</button><button data-tab="papers">Papers</button><button data-tab="particles">Particles</button><button data-tab="goals">Goals</button>
     </nav>
-    <div class="stats">
+    <nav id="mtabs" aria-label="Sections of the accelerator career">
+      <button data-mt="site">Control room</button><button data-mt="users" id="mt-u">Experiments</button><button data-mt="shop">Workshop</button><button data-mt="office">Office</button><button data-mt="goals">Goals</button>
+    </nav>
+    <div class="stats mst">
+      <button id="ms-office" title="Budget, see Office"><i>Money</i><b id="ms-money"></b></button>
+      <span title="Share of the promised beam hours this year"><i>Availability</i><b id="ms-av"></b></span>
+      <span title="Mood of the experiments, 0 to 100"><i>Experiments</i><b id="ms-u"></b></span>
+      <span title="Trust of the directorate, 0 to 100"><i>Directorate</i><b id="ms-d"></b></span>
+      <span class="dt"><i>Date</i><b id="ms-date"></b></span>
+      <button id="ms-menu" aria-label="Menu"><svg viewBox="0 0 20 20" width="20" height="20"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="stats sst">
       <button id="st-funds" title="Account statement"><i>Funds</i><b></b></button>
       <button id="st-pts" title="Points and career level"><i>Points</i><b></b></button>
       <span id="st-date"><i>Date</i><b></b></span>
@@ -28,6 +39,9 @@
   <aside id="insp" aria-label="Selected object"></aside>
   <div id="tools" role="toolbar" aria-label="Hall tools"></div>
   <div id="guide"></div>
+  <aside id="mleft" aria-label="Sections of the machine"></aside>
+  <aside id="mright" aria-label="Selected section"></aside>
+  <section id="mcon" aria-label="Control console"></section>
   <section id="run" aria-label="Beamtime console"></section>
   <main id="desk" aria-live="polite"></main>
   <div id="toasts" role="status"></div>
@@ -36,8 +50,9 @@
   <section id="title">
     <div class="tb">
       <h1>Beamtime</h1>
-      <p>You lead the experiment in the target hall. Build a detector, win beam, and chase one of the great questions: particles made of force alone, a hidden force, the critical point of nuclear matter.</p>
-      <form id="tform"><label for="group">Name of your collaboration</label><input id="group" maxlength="40" value="Hall 3 Collaboration" autocomplete="off"><label class="ck"><input type="checkbox" id="sandbox"> Sandbox: 50 million euros and every beam from the start</label><div class="row"><button class="go" id="b-new" type="submit" disabled>Preparing the hall…</button><button class="sec" id="b-cont" type="button" hidden>Continue campaign</button><button class="sec" id="b-load" type="button">Load from file</button></div><button class="tl" id="b-intro" type="button">New to particle physics? Read this first, two minutes</button></form>
+      <div class="car" role="radiogroup" aria-label="Career"><button type="button" role="radio" data-car="lab" aria-checked="true"><b>Lead an experiment</b><span>Build a detector, win beam, publish</span></button><button type="button" role="radio" data-car="machine" aria-checked="false"><b>Run the accelerator</b><span>Tune, repair, keep everybody supplied</span></button></div>
+      <p id="t-text">You lead the experiment in the target hall. Build a detector, win beam, and chase one of the great questions: particles made of force alone, a hidden force, the critical point of nuclear matter.</p>
+      <form id="tform"><label for="group" id="t-lab">Name of your collaboration</label><input id="group" maxlength="40" value="Hall 3 Collaboration" autocomplete="off"><label class="ck" id="t-sand"><input type="checkbox" id="sandbox"> Sandbox: 50 million euros and every beam from the start</label><div class="row"><button class="go" id="b-new" type="submit" disabled>Preparing the hall…</button><button class="sec" id="b-cont" type="button" hidden>Continue campaign</button><button class="sec" id="b-load" type="button">Load from file</button></div><button class="tl" id="b-intro" type="button">New to particle physics? Read this first, two minutes</button></form>
     </div>
   </section>
 </div>

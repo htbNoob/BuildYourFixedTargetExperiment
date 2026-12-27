@@ -1,12 +1,12 @@
 # Beamtime
 
-A 3D game about running a fixed-target particle physics experiment.
+A 3D game about particle physics with two careers: lead a fixed-target experiment, or run the accelerator that feeds it.
 
 **[Play it in the browser](https://htbnoob.github.io/BuildYourFixedTargetExperiment/)**
 
 ![A six-sector spectrometer in the target hall](docs/screenshot.jpg)
 
-You are the lead scientist. Buy detectors and magnets, place them freely around the target, cable them to the readout and apply for beamtime. Watch the raw data come in, find what went wrong, then fit the spectra, identify the particles and publish. Good papers bring money, points and better beams. New to particle physics? The title page has a two-minute introduction.
+**Lead an experiment.** Buy detectors and magnets, place them freely around the target, cable them to the readout and apply for beamtime. Watch the raw data come in, find what went wrong, then fit the spectra, identify the particles and publish. Good papers bring money, points and better beams. New to particle physics? The title page has a two-minute introduction.
 
 - Photon, proton, π⁻, K⁻, silver, gold and lead beams, and radioactive boron-8 and carbon-15
 - Flat walls, barrels, sector detectors and balls of crystals
@@ -17,6 +17,13 @@ You are the lead scientist. Buy detectors and magnets, place them freely around 
 - 38 particles and nuclei to find, hypernuclei among them, and the temperature, flow and fluctuations of hot nuclear matter
 - Reactions of the stars, run backwards: a fast nucleus breaks up in the electric field of lead
 - Six grand goals that win the game
+
+**Run the accelerator.** An ion source, a linear accelerator and two rings serve up to seven halls, with secondary beams of pions, kaons and rare isotopes. Share the magnet cycles among experiments that need different ions at different energies, tune the machine section by section, plan the shutdowns against the calendar, and deal with leaks, short circuits, failing pumps and, if it goes badly, a fire. The experiments and the directorate both judge you.
+
+- Tune diagram with resonances and space charge, longitudinal phase space, beam spots, spill structure, supercycle
+- Hidden faults that show in the readings before they break something
+- Crews, spare parts, radiation cooldown, night shifts, upgrades and an annual review
+- Five goals, and a save of its own
 
 ## How real is the physics?
 
@@ -29,6 +36,7 @@ You are the lead scientist. Buy detectors and magnets, place them freely around 
 | Particle identification | Time of flight, dE/dx, Cherenkov threshold and rings from the usual formulas |
 | Production | Parameterised: thresholds from conserved quantum numbers, cross sections and yields that follow measured trends. Energy, momentum, charge and baryon number are conserved in every hadronic event |
 | Reactions in stars | Breakup from the virtual photons of the target (Bertulani and Baur) and detailed balance. Fragments and neutrons go through the player's setup. Nuclear breakup is a simple estimate |
+| Accelerator | Energies from the bending power of the rings, space-charge limit after Laslett, resonance lines up to fourth order, beam lifetime from the gas pressure, multi-turn injection. Transmission, wear and failure rates are simple models. The size of the rings follows SIS18 and SIS100 at GSI/FAIR |
 | Faults of the detectors | Invented, but of the kind that real beamtimes have |
 
 Four quantities are open questions in real physics. Their values vary a little between campaigns, inside what is known:
@@ -57,6 +65,7 @@ npm run build    # write index.html
 | `source/js/phys` | Particles, beams, event generators, detector response, spectra and fits |
 | `source/js/hall` | 3D hall, detector models, event display |
 | `source/js/ui` | Panels: shop, proposal, run, raw data, analysis, papers, goals |
+| `source/js/machine` | The accelerator career: physics, rules, faults and events, 3D site, control room |
 | `source/js/game.js` | Rules: money, points, committee, saved games |
 | `source/js/quests.js` | The six grand goals |
 | `source/js/texts.js` | Plain-language texts and the introduction |
