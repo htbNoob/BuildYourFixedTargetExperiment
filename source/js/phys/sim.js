@@ -215,7 +215,7 @@ export function simEvent(S, run, rng, id, mode, force, disp, need) {
     if (r.k) { if (!d.bw) ev.nt++; if (r.mu) { const w = d.code === 2 ? 0.97 : r.fm; ev.muw.push(run.ion ? [w, d.sig] : w); } if (r.eTag) { const w = (d.code === 1 ? 0.92 : r.fe) * (d.bw || 1); ev.ew.push(run.ion ? [w, d.sig] : w); } if (r.ghost && !r.mu) continue; }
     if (d.bw) r.ew *= d.bw; r.sig = d.sig; r.sub = d.sub || 0; r.pi0 = d.pi0 || null; r.X = d.sig ? g.X : null; r.fc = d.fc || 0; ev.obj.push(r); if (d.sig) nSig++;
   }
-  ev.pt = trigP(ev, run.trig, run); if (ev.solo) ev.k0 = g.L[0]._k;
+  ev.gen = g.L; ev.pt = trigP(ev, run.trig, run); if (ev.solo) ev.k0 = g.L[0]._k;
   return ev;
 }
 

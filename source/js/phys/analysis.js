@@ -3,6 +3,7 @@ import { P, CH, M } from './data.js';
 import { expected, rebin, fitPeaks, vary, resAt, shapeAt, accAt, twoGauss, posOf, weightOf, project, fitLife, fitAngle, effOf } from './dataset.js';
 import { clamp } from './math.js';
 import { THR } from './sim.js';
+import { lump } from './diff.js';
 
 export const FAMILY = [['Y1', 'Y2', 'Y3'], ['chi1', 'chi2'], ['rho', 'omega'], ['Jpsi', 'psi2'], ['rho', 'omega', 'phi'], ['rho', 'f2'], ['f2p', 'G0'], ['f2', 'f2p', 'G0']];
 export const smallSum = ch => CH[ch].d.reduce((s, d) => s + ({ g: 0, 'e+': M.e, 'e-': M.e, 'mu+': M.mu, 'mu-': M.mu, 'pi+': M.pi, 'pi-': M.pi, 'K+': M.K, 'K-': M.K, 'p+': M.p, 'h3+': M.h3, 'h4+': M.h4 }[d] || 0), 0);
@@ -53,10 +54,10 @@ export function evaluate(ds, run, id, asimov = true) {
   if (!CH[ch].single) { const q = simShift(ds, run, id, b.cut); out.par.mass.v -= q.d; out.par.mass.sy = Math.hypot(out.par.mass.sy, q.e, bgPull(a.pk)); out.par.mass.e = Math.hypot(out.par.mass.e, q.e, bgPull(a.pk)); }
   if (X.ct && !CH[ch].single) { const L = lifeFit(ds, run, id, b.cut, a.pk.m, sW); if (L && !L.fail && isFinite(L.ect)) out.par.life = { v: L.ct, st: L.ect, sy: 0.012 * L.ct, e: Math.hypot(L.ect, 0.012 * L.ct) }; }
   if (!CH[ch].single && !['pipipi0', 'pipieta', 'pipig', 'Kpipi', 'pKpi'].includes(ch)) { const pr = project(ds, b.cut, 'cs', a.pk.m, sW, id, run, 12, 0), A = fitAngle(pr); if (!A.fail && isFinite(A.ea)) out.par.spin = { v: A.a, st: A.ea, sy: 0.05, e: Math.hypot(A.ea, 0.05), z: Math.abs(A.a) / Math.hypot(A.ea, 0.05) }; }
-  { const vN = a.pk.vN || 0, rel = Math.hypot(a.pk.eN / a.pk.N, vN, run.sLumi || 0.06, 0.04); out.par.xsec = { st: a.pk.eN / a.pk.N, sy: Math.hypot(run.sLumi || 0.06, 0.04, vN), e: rel, rel: true }; if (run.ion) { out.par.yAA = out.par.xsec; delete out.par.xsec; } }
+  { const vN = a.pk.vN || 0, ext = run.ps === undefined ? 0 : Math.hypot(0.27 * (1.06 - lump(ds, run, id, b.cut).cov), 0.02), st = (run.ps === undefined ? 1 : 1.25) * a.pk.eN / a.pk.N, sy = Math.hypot(run.sLumi || 0.06, 0.04, vN, ext), rel = Math.hypot(st, sy); /* the part outside the acceptance has to be extrapolated */ out.par.xsec = { st, sy, e: rel, rel: true }; if (run.ion) { out.par.yAA = out.par.xsec; delete out.par.xsec; } }
   return out;
 }
 export function lifeFit(ds, run, id, cut, m0, sW) { const X = P[id]; let best = null; for (const f of [5, 3, 8]) { const pr = project(ds, cut, 'ct', m0, sW, id, run, 16, f * X.ct), L = fitLife(pr); if (!L.fail && isFinite(L.ect) && (!best || L.ect < best.ect)) best = { ...L, pr }; } return best; }
 // Quality score of a relative precision: 0 for a rough number, 1 for a textbook value, up to 1.4
 export const quality = (kind, rel) => { const ref = { mass: 0.02, width: 0.6, life: 0.6, xsec: 0.5, br: 0.5, yAA: 0.5, tkin: 0.3, beta: 0.3, npi: 0.3, v1: 0.4, v2: 0.4, trad: 0.4, kurt: 0.6, s17: 0.5, macs: 0.5, s300: 0.6 }[kind], dec = { mass: 1.7, width: 1.5, life: 1.5, xsec: 1.1, br: 1.1, yAA: 1.1, tkin: 1.2, beta: 1.2, npi: 1.2, v1: 1.3, v2: 1.3, trad: 1.2, kurt: 1.1, s17: 1.1, macs: 1.1, s300: 1 }[kind]; return rel > 0 && isFinite(rel) ? clamp(Math.log10(ref / rel) / dec, 0, 1.4) : 0; };
-export const PWEIGHT = { obs: 1, mass: 0.8, width: 1, life: 1, spin: 0.7, xsec: 0.4, br: 0.4, yAA: 0.4, tkin: 0.8, beta: 0.7, npi: 0.3, v1: 0.6, v2: 0.6, trad: 1.2, kurt: 0.4, s17: 1.2, macs: 1.2, s300: 1.2 };
+export const PWEIGHT = { obs: 1, mass: 0.8, width: 1, life: 1, spin: 0.7, xsec: 0.6, br: 0.4, yAA: 0.6, tkin: 0.8, beta: 0.7, npi: 0.3, v1: 0.6, v2: 0.6, trad: 1.2, kurt: 0.4, s17: 1.2, macs: 1.2, s300: 1.2 };

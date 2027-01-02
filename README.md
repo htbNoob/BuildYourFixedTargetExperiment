@@ -12,7 +12,8 @@ A 3D game about particle physics with two careers: lead a fixed-target experimen
 - Flat walls, barrels, sector detectors and balls of crystals
 - Flight paths behind your own magnets, and detector arms for neutrons, fragments and protons
 - Raw data plots for every detector, with noisy channels, shifted times, drifting gains and tripped chambers to find and correct
-- A referee who looks at the fit and not only at the number
+- Cross sections as they are really measured: the signal is fitted in bins of angle and momentum, or of rapidity and transverse momentum for ion beams, and every bin gets its own acceptance. You choose the region and the binning
+- A referee who looks at the fits and not only at the number
 - Papers with a figure for every quantity, and world averages with scale factors like those of the Particle Data Group
 - 38 particles and nuclei to find, hypernuclei among them, and the temperature, flow and fluctuations of hot nuclear matter
 - Reactions of the stars, run backwards: a fast nucleus breaks up in the electric field of lead
@@ -35,6 +36,7 @@ A 3D game about particle physics with two careers: lead a fixed-target experimen
 | Photons and showers | Conversion and interaction from radiation and interaction lengths. Calorimeter resolution is a formula per material, not a shower simulation |
 | Particle identification | Time of flight, dE/dx, Cherenkov threshold and rings from the usual formulas |
 | Production | Parameterised: thresholds from conserved quantum numbers, cross sections and yields that follow measured trends. Energy, momentum, charge and baryon number are conserved in every hadronic event |
+| Cross sections | In every campaign the true momentum spectra differ a little from the simulated ones, so one average efficiency gives a wrong number and the sum of corrected bins the right one. Bins that are too fine lose the signal or mix through the resolution, bins that are too coarse depend on the simulated spectrum. The unmeasured part is extrapolated, with an uncertainty |
 | Reactions in stars | Breakup from the virtual photons of the target (Bertulani and Baur) and detailed balance. Fragments and neutrons go through the player's setup. Nuclear breakup is a simple estimate |
 | Accelerator | Energies from the bending power of the rings, space-charge limit after Laslett, resonance lines up to fourth order, beam lifetime from the gas pressure, multi-turn injection. Transmission, wear and failure rates are simple models. The size of the rings follows SIS18 and SIS100 at GSI/FAIR |
 | Faults of the detectors | Invented, but of the kind that real beamtimes have |
